@@ -226,7 +226,8 @@ canvas{display:block}
   우클릭: 조준 / 투척물·표창 궤적 표시 (표창은 우클릭을 떼면 던짐)<br>
   Q / C : 액티브 스킬 (장비 선택에서 고름 · 청소기 범위 7m / 방망이 범위 14m / 굉음 범위 9m)<br>
   패시브 스킬 1개 (장비 선택에서 고름 · ☠️ 역병의사 / 💪 근육질 / 🧟 좀비)<br>
-  창: 사거리 4.5m · 몸통 85 / 헤드 120 · 조준선에 정확히 맞아야 명중 · 벽을 찌르면 다음 공격까지 2배<br>
+  창: 사거리 9m · 몸통 85 / 헤드 120 · 조준선 정중앙에 맞아야만 명중 · 공격 간격 1.5초 · 벽을 찌르면 1.95초<br>
+  작은 나무 상자는 걸어서 밟고 올라감 · 컨테이너는 옆 상자에서 점프해서 올라감<br>
   수면총: 2발뿐 (보급으로 안 채워짐) · 맞으면 2초간 아무것도 못 함 · 대신 받는 피해 -25%<br>
   마우스 휠 또는 숫자키 : 장비 전환<br>
   E : 보급 상자 열기 (탄약·화염방사기 연료·표창은 항상 지급 + 1~3개 무작위 · 에너지 드링크는 매번 포함 · 연막탄/섬광탄/화염병도 나옴)<br>
@@ -325,12 +326,18 @@ const mat = color => new THREE.MeshStandardMaterial({ color });
 const TRENCH_D = 1.3;
 const trenches = [{ x0: -18, x1: -2, z0: -19.2, z1: -16.8 }, { x0: 2, x1: 18, z0: 16.8, z1: 19.2 }];
 // ---- 언덕 2개 (미드): 완만한 둔덕, 밟고 올라갈 수 있음
-const hills = [{ x: -13, z: -1, r: 7, h: 4.5 }, { x: 13, z: 1, r: 7, h: 4.5 }];
-function hillAt(x, z) {
+const hills = [{ x: -13, z: -1, r: 7, h: 4.5, s: 1.3 }, { x: 13, z: 1, r: 7, h: 4.5, s: 4.1 }];
+for (const k of hills) k.R = k.r * 1.25; // 울퉁불퉁한 가장자리를 포함한 최대 반경
+function hillAt(x, z) { // 자연스러운 언덕: 둥글지 않은 가장자리 + 한쪽이 더 높은 비대칭 경사 + 잔물결 (모든 플레이어 동일)
   let y = 0;
   for (const k of hills) {
-    const d = Math.hypot(x - k.x, z - k.z);
-    if (d < k.r) y = Math.max(y, k.h * .5 * (1 + Math.cos(Math.PI * d / k.r)));
+    const dx = x - k.x, dz = z - k.z, d = Math.hypot(dx, dz);
+    if (d >= k.R) continue;
+    const a = Math.atan2(dz, dx), rr = k.r * (1 + .13 * Math.sin(3 * a + k.s) + .07 * Math.sin(5 * a + 2 * k.s));
+    if (d >= rr) continue;
+    const t = d / rr, base = .5 * (1 + Math.cos(Math.PI * t)), hh = k.h * (1 + .1 * Math.sin(2 * a + k.s));
+    const rip = .22 * Math.sin(dx * 1.1 + k.s) * Math.cos(dz * .9 - k.s) * t * (1 - t) * 4;
+    y = Math.max(y, hh * base + rip);
   }
   return y;
 }
@@ -360,13 +367,34 @@ const floor = new THREE.Mesh(new THREE.ShapeGeometry(floorShape), new THREE.Mesh
 floor.rotation.x = -Math.PI / 2;
 scene.add(floor);
 const hillMeshes = [];
-for (const k of hills) { // 언덕 모양 (격자를 높이 함수대로 올림)
-  const g = new THREE.PlaneGeometry(k.r * 2, k.r * 2, 36, 36); g.rotateX(-Math.PI / 2);
-  const pa = g.attributes.position;
-  for (let i = 0; i < pa.count; i++) pa.setY(i, hillAt(pa.getX(i) + k.x, pa.getZ(i) + k.z) + .02);
-  g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x879253, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
-  m.position.set(k.x, 0, k.z); scene.add(m); hillMeshes.push(m);
+{ // 언덕 모양: 높이 함수대로 격자를 올리고, 높이·경사에 따라 색을 칠함 (꼭대기 밝은 풀 · 가파른 곳 흙 · 가장자리는 바닥 풀색)
+  const cFloor = new THREE.Color(0x7f8a4b), cGrass = new THREE.Color(0x87924f), cTop = new THREE.Color(0x9ba45e), cDirt = new THREE.Color(0x7a6643), cRock = new THREE.Color(0x8a8578);
+  let seed = 777; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (const k of hills) {
+    const g = new THREE.PlaneGeometry(k.R * 2, k.R * 2, 56, 56); g.rotateX(-Math.PI / 2);
+    const pa = g.attributes.position, col = new Float32Array(pa.count * 3), c = new THREE.Color();
+    for (let i = 0; i < pa.count; i++) {
+      const wx = pa.getX(i) + k.x, wz = pa.getZ(i) + k.z, h = hillAt(wx, wz);
+      pa.setY(i, h > .001 ? h + .02 : -.06); // 언덕 밖 부분은 바닥 아래로 숨김
+      const sl = Math.hypot(hillAt(wx + .3, wz) - hillAt(wx - .3, wz), hillAt(wx, wz + .3) - hillAt(wx, wz - .3)) / .6;
+      c.copy(cGrass).lerp(cTop, Math.min(1, Math.max(0, (h / k.h - .55) * 2.5)));
+      c.lerp(cDirt, Math.min(1, Math.max(0, (sl - .7) * 1.6)));
+      c.lerp(cFloor, Math.min(1, Math.max(0, 1 - h / .5)));
+      const n = (Math.sin(wx * 3.1) * Math.cos(wz * 2.7) + Math.sin(wx * 7.3 + wz * 5.1) * .5) * .025;
+      col[i * 3] = c.r + n; col[i * 3 + 1] = c.g + n; col[i * 3 + 2] = c.b + n * .6;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    m.position.set(k.x, 0, k.z); scene.add(m); hillMeshes.push(m);
+    for (let i = 0; i < 7; i++) { // 경사면에 박힌 바위 (장식)
+      const a = rnd() * 6.283, t = .35 + rnd() * .55, r = .25 + rnd() * .45;
+      const x = k.x + Math.cos(a) * k.r * t, z = k.z + Math.sin(a) * k.r * t;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), new THREE.MeshStandardMaterial({ color: cRock.clone().offsetHSL(0, 0, (rnd() - .5) * .08), roughness: 1, flatShading: true }));
+      rock.position.set(x, hillAt(x, z) - r * .35, z); rock.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); rock.scale.set(1, .6 + rnd() * .3, 1);
+      rock.raycast = () => {}; scene.add(rock);
+    }
+  }
 }
 
 // ---- 연기 기둥 (전장 분위기)
@@ -429,7 +457,7 @@ function updateSmoke(dt) {
   const d = new THREE.Object3D();
   const tuft = new THREE.InstancedMesh(new THREE.ConeGeometry(.07, .35, 4), mat(0x8d8f4c), 450);
   for (let i = 0; i < 450; i++) {
-    d.position.set((Math.random() - .5) * 58, .17, (Math.random() - .5) * 58);
+    { const tx = (Math.random() - .5) * 58, tz = (Math.random() - .5) * 58; d.position.set(tx, groundAt(tx, tz) + .17, tz); } // 언덕 위에도 풀이 남
     d.rotation.y = Math.random() * 6; d.scale.setScalar(.6 + Math.random() * .8); d.updateMatrix(); tuft.setMatrixAt(i, d.matrix);
   }
   scene.add(tuft);
@@ -439,21 +467,149 @@ function updateSmoke(dt) {
 /* ---------- 맵 (모든 플레이어 동일) ---------- */
 const obst = [], obstMeshes = [];
 obstMeshes.push(...hillMeshes); // 총알·시야가 언덕에 막힘
-function box(x, z, w, d, h, c) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+// ---- 장애물 질감 (캔버스로 그린 텍스처)
+const texCache = {};
+function canvasTex(key, draw, size = 128) {
+  if (!texCache[key]) {
+    const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    texCache[key] = t;
+  }
+  return texCache[key];
+}
+function texRep(t, rx, ry) { const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; }
+const TEX = {
+  wood: () => canvasTex('wood', (x, S) => { // 나무 상자 판자
+    x.fillStyle = '#9a7748'; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 4; i++) {
+      x.fillStyle = ['#a17d4c', '#8e6c3f', '#a8854f', '#93703f'][i]; x.fillRect(0, i * S / 4 + 1, S, S / 4 - 2);
+      x.strokeStyle = 'rgba(60,40,20,.35)'; x.lineWidth = 1;
+      for (let j = 0; j < 5; j++) { x.beginPath(); const y0 = i * S / 4 + 4 + Math.random() * (S / 4 - 8); x.moveTo(0, y0); x.bezierCurveTo(S / 3, y0 + 2, S * 2 / 3, y0 - 2, S, y0 + 1); x.stroke(); }
+      x.fillStyle = '#3a2a18'; x.fillRect(0, (i + 1) * S / 4 - 1, S, 2);
+      x.fillStyle = '#555'; for (const nx of [6, S - 8]) x.fillRect(nx, i * S / 4 + S / 8 - 1, 3, 3);
+    }
+  }),
+  corr: () => canvasTex('corr', (x, S) => { // 컨테이너 골판 (흰색 → 재질 색으로 물듦)
+    x.fillStyle = '#e6e6e6'; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < S; i += 16) { x.fillStyle = '#ffffff'; x.fillRect(i, 0, 6, S); x.fillStyle = '#bcbcbc'; x.fillRect(i + 6, 0, 3, S); x.fillStyle = '#d2d2d2'; x.fillRect(i + 9, 0, 7, S); }
+    for (let i = 0; i < 18; i++) { x.fillStyle = 'rgba(120,70,30,' + (.1 + Math.random() * .25) + ')'; x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, 2 + Math.random() * 7, 1 + Math.random() * 4, 0, 0, 6.3); x.fill(); }
+    x.fillStyle = 'rgba(90,50,20,.35)'; x.fillRect(0, S - 6, S, 6);
+  }),
+  concrete: () => canvasTex('concrete', (x, S) => { // 콘크리트: 반점 + 금 + 이음매
+    x.fillStyle = '#a9a59b'; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 1400; i++) { const v = 140 + Math.random() * 50 | 0; x.fillStyle = `rgba(${v},${v - 4},${v - 10},.5)`; x.fillRect(Math.random() * S, Math.random() * S, 1.5, 1.5); }
+    x.strokeStyle = 'rgba(60,58,52,.5)'; x.lineWidth = 1;
+    for (let i = 0; i < 3; i++) { x.beginPath(); let px = Math.random() * S, py = Math.random() * S; x.moveTo(px, py); for (let j = 0; j < 6; j++) { px += (Math.random() - .5) * 22; py += Math.random() * 14; x.lineTo(px, py); } x.stroke(); }
+    x.fillStyle = 'rgba(70,68,60,.45)'; x.fillRect(0, S / 2, S, 2); x.fillRect(S / 2, 0, 2, S / 2);
+    x.fillStyle = 'rgba(80,60,40,.18)'; x.fillRect(0, S - 18, S, 18); // 아래쪽 흙때
+  }),
+  bags: () => canvasTex('bags', (x, S) => { // 모래주머니 벽
+    x.fillStyle = '#6d6046'; x.fillRect(0, 0, S, S);
+    for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) {
+      const bx = c * S / 2 + (r % 2 ? S / 4 : 0) + 2, by = r * S / 4 + 2, bw = S / 2 - 4, bh = S / 4 - 4;
+      const g = x.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, '#c4b388'); g.addColorStop(.6, '#ad9c72'); g.addColorStop(1, '#8a7b56');
+      x.fillStyle = g; x.beginPath(); x.roundRect(bx, by, bw, bh, 9); x.fill();
+      x.strokeStyle = 'rgba(80,64,40,.5)'; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(bx + 8, by + bh / 2); x.lineTo(bx + bw - 8, by + bh / 2); x.stroke(); x.setLineDash([]);
+    }
+  }),
+  logs: () => canvasTex('logs', (x, S) => { // 통나무 울타리
+    for (let i = 0; i < 8; i++) {
+      const g = x.createLinearGradient(i * S / 8, 0, (i + 1) * S / 8, 0);
+      g.addColorStop(0, '#3e2f1e'); g.addColorStop(.35, '#7a5e3c'); g.addColorStop(.6, '#6b5133'); g.addColorStop(1, '#3a2b1a');
+      x.fillStyle = g; x.fillRect(i * S / 8, 0, S / 8, S);
+      x.strokeStyle = 'rgba(40,28,16,.4)'; for (let j = 0; j < 4; j++) { x.beginPath(); const lx = i * S / 8 + 3 + Math.random() * (S / 8 - 6); x.moveTo(lx, 0); x.lineTo(lx + (Math.random() - .5) * 4, S); x.stroke(); }
+    }
+    x.fillStyle = '#2b2118'; x.fillRect(0, S * .25, S, 5); x.fillRect(0, S * .72, S, 5); // 가로 묶음 끈
+  }),
+  hazard: () => canvasTex('hazard', (x, S) => { // 노랑·검정 경고 줄무늬
+    x.fillStyle = '#e0b020'; x.fillRect(0, 0, S, S); x.fillStyle = '#1b1b1b';
+    for (let i = -S; i < S * 2; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 16, 0); x.lineTo(i + 16 - S, S); x.lineTo(i - S, S); x.fill(); }
+  })
+};
+const tmat = (map, color = 0xffffff, rough = .85, metal = 0) => new THREE.MeshStandardMaterial({ map, color, roughness: rough, metalness: metal });
+function decor(g, w, h, d, x, y, z, m, rx = 0, ry = 0, rz = 0) { // 충돌 없는 장식 부품
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx, ry, rz); b.raycast = () => {}; g.add(b); return b;
+}
+function frame(g, w, h, d, t, m) { // 상자 모서리 12개 테두리
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) decor(g, t, h, t, sx * (w - t) / 2, 0, sz * (d - t) / 2, m);
+  for (const sy of [-1, 1]) {
+    for (const sz of [-1, 1]) decor(g, w, t, t, 0, sy * (h - t) / 2, sz * (d - t) / 2, m);
+    for (const sx of [-1, 1]) decor(g, t, t, d, sx * (w - t) / 2, sy * (h - t) / 2, 0, m);
+  }
+}
+const CONT_COL = [0xb8452f, 0x3f6f9e, 0x4f7d43, 0xc98a2b]; let contN = 0;
+function box(x, z, w, d, h, c, style = 'plain', opt = {}) {
+  let material;
+  if (style === 'crate') material = tmat(texRep(TEX.wood(), 1, 1));
+  else if (style === 'container') material = tmat(texRep(TEX.corr(), Math.max(w, d) / 1.6, 1), opt.color || CONT_COL[contN++ % 4], .6, .35);
+  else if (style === 'bunker' || style === 'barrier') material = tmat(texRep(TEX.concrete(), Math.max(w, d) / 2.5, h / 2.5), 0xffffff, .95);
+  else if (style === 'bags') material = tmat(texRep(TEX.bags(), Math.max(w, d) / 1.6, h / 1.2), 0xffffff, 1);
+  else if (style === 'wall') material = tmat(texRep(TEX.logs(), Math.max(w, d) / 2.4, 1), 0xffffff, .95);
+  else material = mat(c);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   m.position.set(x, h / 2, z);
   scene.add(m);
   obstMeshes.push(m);
-  obst.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h });
+  obst.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h, step: !!opt.step }); // step: 걸어서 밟고 올라갈 수 있음
+  const g = new THREE.Group(); g.position.copy(m.position); scene.add(g);
+  if (style === 'crate') { // 나무 상자: 진한 테두리 + 옆면 X자 보강대 + 윗면 판자
+    const dark = new THREE.MeshStandardMaterial({ color: 0x5a4126, roughness: .9 });
+    frame(g, w + .04, h + .04, d + .04, .1, dark);
+    const diag = Math.hypot(w, h) - .2, ang = Math.atan2(h, w);
+    for (const sz of [-1, 1]) { decor(g, diag, .08, .03, 0, 0, sz * (d / 2 + .02), dark, 0, 0, ang); decor(g, diag, .08, .03, 0, 0, sz * (d / 2 + .02), dark, 0, 0, -ang); }
+    const dg = Math.hypot(d, h) - .2, ag = Math.atan2(h, d);
+    for (const sx of [-1, 1]) { decor(g, .03, .08, dg, sx * (w / 2 + .02), 0, 0, dark, ag, 0, 0); decor(g, .03, .08, dg, sx * (w / 2 + .02), 0, 0, dark, -ag, 0, 0); }
+  } else if (style === 'container') { // 컨테이너: 모서리 기둥 · 위아래 레일 · 한쪽 끝 문 잠금봉
+    const steel = new THREE.MeshStandardMaterial({ color: new THREE.Color(material.color).multiplyScalar(.55), roughness: .6, metalness: .4 });
+    frame(g, w + .06, h + .06, d + .06, .14, steel);
+    const along = w >= d, L = Math.max(w, d), D = Math.min(w, d);
+    for (const off of [-.32, -.12, .12, .32]) { // 문 잠금봉 4개 + 손잡이
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, h - .3, 6), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, metalness: .8, roughness: .3 }));
+      rod.raycast = () => {};
+      if (along) rod.position.set(L / 2 + .05, 0, off * D); else rod.position.set(off * D, 0, L / 2 + .05);
+      g.add(rod);
+      if (along) decor(g, .05, .04, .16, L / 2 + .08, -.2, off * D + .06, steel); else decor(g, .16, .04, .05, off * D + .06, -.2, L / 2 + .08, steel);
+    }
+    if (along) decor(g, .02, h - .3, .02, L / 2 + .04, 0, 0, steel); else decor(g, .02, h - .3, .02, 0, 0, L / 2 + .04, steel); // 문 가운데 틈
+  } else if (style === 'bunker') { // 콘크리트 벙커: 윗면 턱 · 사방 사격 구멍 · 지붕 모래주머니
+    const conc = tmat(texRep(TEX.concrete(), 2, .3), 0xc9c5ba, .95), dark = new THREE.MeshBasicMaterial({ color: 0x0c0c0c });
+    decor(g, w + .3, .22, d + .3, 0, h / 2 + .05, 0, conc);
+    for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      decor(g, sx ? .04 : w * .55, .22, sz ? .04 : d * .55, sx * (w / 2 + .01), h * .18, sz * (d / 2 + .01), dark);
+      decor(g, sx ? .12 : w * .62, .08, sz ? .12 : d * .62, sx * (w / 2 + .05), h * .18 + .16, sz * (d / 2 + .05), conc); // 구멍 위 차양
+    }
+    const bagM = new THREE.MeshStandardMaterial({ color: 0xb3a37a, roughness: 1 });
+    for (let i = 0; i < 6; i++) { const b = decor(g, .75, .26, .45, (i % 3 - 1) * 1.1, h / 2 + .29, (i < 3 ? -1 : 1) * 1.45, bagM, 0, (Math.random() - .5) * .3, 0); b.scale.y = .9 + Math.random() * .2; }
+  } else if (style === 'barrier') { // 저지 방벽: 넓은 아랫단 + 위쪽 경고 줄무늬
+    const conc = tmat(texRep(TEX.concrete(), 2, .4), 0xbdb9ae, .95);
+    decor(g, w + .35, .35, d + .05, 0, -h / 2 + .175, 0, conc);
+    decor(g, w + .02, .14, d + .02, 0, h / 2 - .2, 0, tmat(texRep(TEX.hazard(), Math.max(w, d) / .8, 1), 0xffffff, .7));
+  } else if (style === 'bags') { // 모래주머니 벽: 맨 위 줄은 실제 주머니로 울퉁불퉁하게
+    const bagM = new THREE.MeshStandardMaterial({ color: 0xbcab80, roughness: 1 }), L = Math.max(w, d), along = w >= d;
+    for (let i = 0; i < Math.floor(L / .78); i++) {
+      const o = -L / 2 + .39 + i * .78 + (L % .78) / 2;
+      const b = decor(g, along ? .74 : Math.min(w, d) + .08, .24, along ? Math.min(w, d) + .08 : .74, along ? o : 0, h / 2 + .1, along ? 0 : o, bagM, 0, (Math.random() - .5) * .15, 0);
+      b.scale.y = .85 + Math.random() * .3;
+    }
+  } else if (style === 'wall') { // 통나무 울타리: 일정 간격 굵은 기둥 + 뾰족한 끝
+    const post = new THREE.MeshStandardMaterial({ color: 0x4a3622, roughness: 1 }), L = Math.max(w, d), along = w >= d;
+    for (let o = -L / 2; o <= L / 2 + .01; o += 6.2) {
+      const cy = new THREE.Mesh(new THREE.CylinderGeometry(.32, .36, h + .5, 8), post); cy.raycast = () => {};
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(.32, .5, 8), post); tip.raycast = () => {};
+      cy.position.set(along ? o : 0, .25, along ? 0 : o); tip.position.set(along ? o : 0, h / 2 + .75, along ? 0 : o);
+      g.add(cy, tip);
+    }
+  }
+  return m;
 }
-[
-  [0,0,4,4,3,0xa89f88],[-14,-10,6,3,3,0xa89f88],[14,-10,6,3,3,0xa89f88],
-  [-14,10,6,3,3,0xa89f88],[14,10,6,3,3,0xa89f88],
-  [-6,-6,1.5,1.5,1.2,0x93845f],[6,6,1.5,1.5,1.2,0x93845f],[6,-6,1.5,1.5,1.2,0x93845f],
-  [-6,6,1.5,1.5,1.2,0x93845f],[0,-12,3,1.2,1.2,0x93845f],[0,12,3,1.2,1.2,0x93845f],
-  [-21,0,1.5,4,1.2,0x93845f],[21,0,1.5,4,1.2,0x93845f],
-  [0,-30,62,1,4,0x6e5d3d],[0,30,62,1,4,0x6e5d3d],[-30,0,1,62,4,0x6e5d3d],[30,0,1,62,4,0x6e5d3d]
-].forEach(b => box(...b));
+// 맵 구성 (충돌 상자는 그대로, 겉모습만 세부 디자인)
+box(0, 0, 4, 4, 3, 0, 'bunker');                                                       // 가운데 콘크리트 벙커 (못 올라감)
+for (const [x, z] of [[-14, -10], [14, -10], [-14, 10], [14, 10]]) box(x, z, 6, 3, 2.1, 0, 'container'); // 컨테이너: 옆 상자에서 점프해서 올라감
+for (const [x, z] of [[-6, -6], [6, 6], [6, -6], [-6, 6]]) box(x, z, 1.5, 1.5, 1.1, 0, 'crate', { step: true }); // 작은 나무 상자: 걸어서 밟고 올라감
+for (const [x, z] of [[-10.2, -10], [10.2, -10], [-10.2, 10], [10.2, 10]]) box(x, z, 1.4, 1.4, 1.1, 0, 'crate', { step: true }); // 컨테이너 옆 발판 상자
+box(0, -12, 3, 1.2, 1.2, 0, 'bags'); box(0, 12, 3, 1.2, 1.2, 0, 'bags');               // 모래주머니 벽
+box(-21, 0, 1.5, 4, 1.2, 0, 'barrier'); box(21, 0, 1.5, 4, 1.2, 0, 'barrier');           // 콘크리트 방벽
+box(0, -30, 62, 1, 4, 0, 'wall'); box(0, 30, 62, 1, 4, 0, 'wall'); box(-30, 0, 1, 62, 4, 0, 'wall'); box(30, 0, 1, 62, 4, 0, 'wall'); // 바깥 통나무 울타리
 
 // ---- 참호 내부 (흙바닥 + 흙벽 + 나무 발판 + 모래주머니 흉벽)
 {
@@ -487,7 +643,7 @@ function box(x, z, w, d, h, c) {
 function freeSpot(m = 3) {
   for (let i = 0; i < 40; i++) {
     const x = (Math.random() - .5) * 54, z = (Math.random() - .5) * 54;
-    if (!obst.some(o => x > o.x0 - m && x < o.x1 + m && z > o.z0 - m && z < o.z1 + m) && !hills.some(k => Math.hypot(x - k.x, z - k.z) < k.r + 1) &&
+    if (!obst.some(o => x > o.x0 - m && x < o.x1 + m && z > o.z0 - m && z < o.z1 + m) && !hills.some(k => Math.hypot(x - k.x, z - k.z) < k.R + 1) &&
         !trenches.some(t => x > t.x0 - m && x < t.x1 + m && z > t.z0 - m && z < t.z1 + m)) return [x, z];
   }
   return [-24, 10];
@@ -535,7 +691,7 @@ const mudPatches = [];
     const x = (rnd() - .5) * 50, z = (rnd() - .5) * 50, r = 2 + rnd() * 1.4;
     if (obst.some(o => x > o.x0 - r && x < o.x1 + r && z > o.z0 - r && z < o.z1 + r)) continue;
     if (trenches.some(t => x > t.x0 - r - 1 && x < t.x1 + r + 1 && z > t.z0 - r - 1 && z < t.z1 + r + 1)) continue;
-    if (hills.some(k => Math.hypot(x - k.x, z - k.z) < k.r + r)) continue;
+    if (hills.some(k => Math.hypot(x - k.x, z - k.z) < k.R + r)) continue;
     if (mudPatches.some(q => Math.hypot(q.x - x, q.z - z) < q.r + r + 1)) continue;
     for (const [rad, m, y] of [[r, m1, .02], [r * .6, m2, .03]]) {
       const d = new THREE.Mesh(new THREE.CircleGeometry(rad, 20), m);
@@ -552,7 +708,7 @@ let dropSeq = 0, dropT = 10; // 게임 시작 10초 뒤 첫 투하, 이후 20초
 function randomDropPos() {
   for (let i = 0; i < 30; i++) {
     const x = (Math.random() - .5) * 50, z = (Math.random() - .5) * 50;
-    if (!obst.some(o => x > o.x0 - 1.5 && x < o.x1 + 1.5 && z > o.z0 - 1.5 && z < o.z1 + 1.5) && !hills.some(k => Math.hypot(x - k.x, z - k.z) < k.r) &&
+    if (!obst.some(o => x > o.x0 - 1.5 && x < o.x1 + 1.5 && z > o.z0 - 1.5 && z < o.z1 + 1.5) && !hills.some(k => Math.hypot(x - k.x, z - k.z) < k.R) &&
         !trenches.some(t => x > t.x0 - 2 && x < t.x1 + 2 && z > t.z0 - 2 && z < t.z1 + 2)) return [x, z];
   }
   return [0, -20];
@@ -624,9 +780,19 @@ if (!(settings.passive === null || PA_ORDER.includes(settings.passive))) setting
 const saveSettings = () => { try { localStorage.setItem('fieldops', JSON.stringify(settings)); } catch (e) {} };
 camera.fov = settings.fov; camera.far = 260; camera.updateProjectionMatrix();
 const RECOIL_UP = 0.022, RECOIL_SIDE = 0.007; // 발사당 반동(라디안)
-function collide(p, feetY) {
+const STEP_H = 1.25; // 걸어서 올라갈 수 있는 높이 (작은 상자)
+function standAt(x, z, feetY) { // 지금 발 높이에서 설 수 있는 가장 높은 바닥 (땅 · 언덕 · 참호 · 상자 윗면)
+  let y = groundAt(x, z);
   for (const o of obst) {
-    if (feetY >= o.h - 0.1) continue;
+    if (x < o.x0 - .2 || x > o.x1 + .2 || z < o.z0 - .2 || z > o.z1 + .2) continue;
+    if (feetY >= o.h - (o.step ? STEP_H : .45)) y = Math.max(y, o.h); // 작은 상자는 걸어서, 큰 상자는 점프로 윗면에 닿으면 올라섬
+  }
+  return y;
+}
+function collide(p, feetY, canStep = false) {
+  for (const o of obst) {
+    if (feetY >= o.h - (canStep ? .45 : .1)) continue; // 플레이어는 윗면 0.45m 아래까지 닿으면 턱을 넘어 올라섬
+    if (canStep && o.step && feetY >= o.h - STEP_H) continue; // 플레이어는 작은 상자를 막히지 않고 밟고 올라감
     const cx = Math.max(o.x0, Math.min(p.x, o.x1)), cz = Math.max(o.z0, Math.min(p.z, o.z1));
     const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
     if (d2 >= R * R) continue;
@@ -1061,9 +1227,10 @@ const spear = new THREE.Group(), spearG = new THREE.Group();
     const s = new THREE.Mesh(new THREE.BoxGeometry(.09, .09, .4), sm(0x55603f, .05, .9)); s.position.set(x, -.12, z + .2); s.rotation.x = .55; spearG.add(s);
   };
   hand(.01, .3); hand(-.01, -.28);                               // 뒤 손 / 앞 손
-  spearG.position.set(.12, -.3, -.32); spearG.rotation.set(.04, .1, 0);
+  spearG.position.set(0, 0, .25); // 자루 가운데가 회전축 (돌리기 모션용)
 }
-spear.add(spearG); spear.visible = false; camera.add(spear);
+const spearPivot = new THREE.Group(); spearPivot.rotation.order = 'ZYX'; // 먼저 눕히고(Y) 화면 평면에서 돌림(Z)
+spearPivot.add(spearG); spear.add(spearPivot); spear.visible = false; camera.add(spear);
 // 표창: 4갈래 별 모양 강철
 const shuGeo = (() => {
   const sh = new THREE.Shape(), R1 = .09, R2 = .024;
@@ -1329,7 +1496,7 @@ const START_AMMO = { 0: [15, 120], 3: [5, 10], 4: [12, 48], 9: [6, 18], 11: [6, 
 const DROP_AMMO = { 0: [60, 180, '소총'], 3: [5, 25, '저격소총'], 4: [24, 72, '권총'], 9: [6, 36, '샷건'], 11: [12, 36, '셰리프'], 12: [8, 32, '쇼티'] }; // [보급 지급량, 예비 최대, 이름]
 const SPEED_MUL = { 1: 1.15, 4: 1.1, 11: 1.05, 12: 1.1, 13: 1.15, 16: 1.1 }; // 들고 있을 때 이동속도
 const FUEL_MAX = 100, FUEL_RATE = 12.5, FL_R = 9.5, FL_COS = .87; // 화염방사기: 연료 100 = 8초 분사 · 사거리 9.5m · 부채꼴 ±30°
-const SPEAR_R = 4.5, SPEAR_INT = 900; // 창: 사거리 4.5m · 공격 간격 0.9초 (벽을 찌르면 2배)
+const SPEAR_R = 9, SPEAR_INT = 1500, SPEAR_STUCK = 1.3; // 창: 사거리 9m (굉음과 같음) · 공격 간격 1.5초 (벽을 찌르면 1.3배 = 1.95초)
 let spearT = -1e9, spearReady = 0;
 const owned = new Array(NW).fill(false), slots = [], cnt = new Array(NW).fill(0);
 const gAmmo = {}, gRes = {};
@@ -1594,7 +1761,7 @@ function handle(m) {
         if (alive && started) for (let i = 0; i < n; i++) {
           camera.position.x = THREE.MathUtils.clamp(camera.position.x + dx / n, -28, 28);
           camera.position.z = THREE.MathUtils.clamp(camera.position.z + dz / n, -28, 28);
-          collide(camera.position, camera.position.y - 1.7);
+          collide(camera.position, camera.position.y - 1.7, true);
         }
       } else {
         const b = players[m.target];
@@ -1706,7 +1873,7 @@ const LO = {
   12: ['🔫', '쇼티', '짧은 쌍열 산탄총 · 한 번에 두 방 (근거리 최대 108)', '탄창 4 · 예비 16 · 이속 +10%'],
   16: ['💤', '수면총', '맞으면 2초간 수면 (아무것도 못 함 · 받는 피해 -25%) · 피해 12', '딱 2발 · 보급으로 안 채워짐 · 이속 +10%'],
   1: ['🔪', '칼', '근접 60 · 이동속도 +15%', '무제한'],
-  15: ['🔱', '창', '사거리 4.5m · 몸통 85 / 헤드 120 · 조준선에 정확히 맞아야 명중', '무제한 · 벽을 찌르면 다음 공격까지 2배 오래 걸림'],
+  15: ['🔱', '창', '사거리 9m · 몸통 85 / 헤드 120 · 조준선 정중앙에 맞아야만 명중', '무제한 · 공격 간격 1.5초 · 벽을 찌르면 1.95초'],
   14: ['🏹', '폭발 활', '우클릭 당기기 → 좌클릭 발사 · 맞은 곳 반경 2.5m 폭발 58~104', '화살 8 · 많이 당길수록 멀리·강하게 · 내 폭발엔 절반 피해'],
   13: ['✴️', '표창', '좌클릭 베기 52 · 우클릭 투척 45 (헤드 91)', '투척 시 거대 표창(판정 반경 1.5m) · 3개 · 다 던지면 베기 불가 · 보급에서 보충 · 이속 +15%'],
   2: ['💣', '수류탄', '반경 6m · 최대 130', '3개'],
@@ -2178,7 +2345,7 @@ function cycleWeapon(dir) {
   const i = slots.indexOf(cur);
   setWeapon(slots[(i + dir + slots.length) % slots.length]);
 }
-function spearThrust() { // 창: 두 손으로 찌르기 · 조준선 정중앙 광선이 사람에 닿아야 명중 · 벽을 찌르면 꽂혀서 다음 공격까지 2배
+function spearThrust() { // 창: 두 손으로 찌르기 · 조준선 정중앙 광선이 사람에 닿아야 명중 · 벽을 찌르면 꽂혀서 다음 공격까지 1.3배
   const now = performance.now();
   if (!locked || !alive || now < spearReady) return;
   markAtk(); spearT = now;
@@ -2193,7 +2360,7 @@ function spearThrust() { // 창: 두 손으로 찌르기 · 조준선 정중앙 
     send({ t: 'd', target: pid, dmg: head ? 120 : 85, by: myId }); hitmark(head);
     blood(hit.point); send({ t: 'b', from: myId, p: hit.point.toArray() });
   } else if (hit) { // 벽·바닥에 꽂힘
-    wait *= 2;
+    wait *= SPEAR_STUCK;
     if (hit.face) impact(hit.point, hit.face.normal.clone().transformDirection(hit.object.matrixWorld));
     sfx(1100, .06, 'square', .05); sfx(90, .2, 'triangle', .08);
     toast('🔱 창이 벽에 꽂혔어요! 빼내는 중…');
@@ -3014,10 +3181,10 @@ function animate() {
     const eye = 1.7 - crouch;
     if (keys.Space && grounded && slideT <= 0) { vy = 6; grounded = false; }
     vy -= 18 * dt; camera.position.y += vy * dt;
-    const gy = groundAt(camera.position.x, camera.position.z) + eye; // 참호 안에서는 바닥이 낮음
+    const gy = standAt(camera.position.x, camera.position.z, camera.position.y - eye) + eye; // 참호 안에서는 낮고, 상자 위에서는 높음
     if (camera.position.y < gy) { camera.position.y = Math.min(gy, camera.position.y + 9 * dt); vy = 0; grounded = camera.position.y >= gy - .01; }
-    collide(camera.position, camera.position.y - eye);
-    pushFromPlayers(camera.position, camera.position.y - eye, myId); collide(camera.position, camera.position.y - eye); // 다른 플레이어를 통과할 수 없음
+    collide(camera.position, camera.position.y - eye, true);
+    pushFromPlayers(camera.position, camera.position.y - eye, myId); collide(camera.position, camera.position.y - eye, true); // 다른 플레이어를 통과할 수 없음
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -28, 28);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -28, 28);
     if (firing && cur === 0) shoot();
@@ -3109,15 +3276,30 @@ function animate() {
   sheriff.position.x = -.30 * adsT + .04 * rs; sheriff.position.y = .2 * adsT + bob + swapOff - .16 * rs;
   shorty.position.x = .04 * rs; shorty.position.y = bob + swapOff - .16 * rs;
   sleeper.position.x = -.30 * adsT + .04 * rs; sleeper.position.y = .2 * adsT + bob + swapOff - .16 * rs;
-  { // 창: 꺼낼 때 빙글빙글 돌리며 올라오고, 찌를 때 두 손으로 앞으로 쭉 · 벽에 꽂히면 잠깐 박혀 있다가 뽑힘
-    const se = performance.now() - spearT, stuck = spear.userData.stuck;
-    let lunge = 0;
-    if (se >= 0 && se < 110) lunge = se / 110;
-    else if (stuck && se < SPEAR_INT * 2 - 350) lunge = 1 - .08 * Math.sin(se / 40) * (se > 400 ? 1 : 0); // 꽂혀서 흔들림
-    else { const back = stuck ? SPEAR_INT * 2 - 350 : 110; if (se >= back && se < back + 300) lunge = 1 - (se - back) / 300; }
-    const spin = shownW === 15 && swapT < 1 && swapT >= .4 ? 1 - ease((swapT - .4) / .6) : 0;
-    spearG.rotation.set(.04 + spin * 1.1, .1, spin * Math.PI * 4); // 스왑: 두 바퀴 돌리기
-    spear.position.set(-.05 * lunge, bob + swapOff + .03 * lunge, -.55 * lunge);
+  { // 창 모션 (봉술 스타일): 꺼낼 때 화면 앞에서 프로펠러처럼 두 바퀴 돌림 → 찌를 때 비틀어 당겼다가 두 손으로 쭉 뻗음 → 한 바퀴 돌려 회수
+    const L = (a, b, t) => a + (b - a) * t, E = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const REST = [.12, -.3, -.57, .04, .1, 0]; // 쉬는 자세: 위치 x,y,z · 회전 x,y,z
+    let [px, py, pz, rx, ry, rz] = REST;
+    const se = performance.now() - spearT, stuck = spear.userData.stuck, hold = stuck ? SPEAR_INT * SPEAR_STUCK - 450 : 300;
+    if (se >= 0 && se < hold + 450) {
+      const WIND = [.15, -.27, -.47, .14, .1, -.75], THRUST = [-.02, -.22, -1.25, .02, 0, .3]; // 당기며 비틀기 / 쭉 뻗은 찌르기
+      const mix = (A, B, t) => A.map((v, i) => L(v, B[i], t));
+      let k;
+      if (se < 90) k = mix(REST, WIND, E(se / 90));                          // 0.09초: 뒤로 당기며 손목 비틀기
+      else if (se < 180) k = mix(WIND, THRUST, E((se - 90) / 90));           // 0.09초: 두 손으로 폭발적으로 찌름
+      else if (se < hold) {                                                 // 뻗은 채 유지 (벽에 꽂히면 박힌 채 덜덜)
+        k = THRUST.slice();
+        if (stuck && se > 260) { k[0] += Math.sin(se / 25) * .006; k[1] += Math.cos(se / 31) * .006; k[5] += Math.sin(se / 40) * .04; }
+      } else { const u = E((se - hold) / 450); k = mix(THRUST, REST, u); k[5] += u * Math.PI * 2; } // 회수하며 한 바퀴 돌리기
+      [px, py, pz, rx, ry, rz] = k;
+    }
+    if (shownW === 15 && swapT < 1 && swapT >= .4) { // 꺼내기: 눕혀서 화면 앞에서 빙글빙글 → 손에 착 잡기
+      const u = (swapT - .4) / .6, SPIN = [0, -.1, -1.15, 0, Math.PI / 2, 0];
+      if (u < .65) { const a = E(u / .65); [px, py, pz, rx, ry] = SPIN; py += (1 - a) * -.5; rz = a * Math.PI * 4; }
+      else { const a = E((u - .65) / .35); px = L(SPIN[0], px, a); py = L(SPIN[1], py, a); pz = L(SPIN[2], pz, a); rx = L(0, rx, a); ry = L(Math.PI / 2, ry, a); }
+    }
+    spearPivot.position.set(px, py + bob, pz); spearPivot.rotation.set(rx, ry, rz);
+    spear.position.set(0, shownW === 15 && swapT < .4 ? swapOff : 0, 0);
   }
   flamer.position.x = flaming ? (Math.random() - .5) * .006 : 0; flamer.position.y = bob + swapOff + (flaming ? (Math.random() - .5) * .006 : 0);
   const dk = Math.min(1, (performance.now() - drinkT) / 700), dl = Math.sin(Math.PI * dk); // 드링크 마시는 모션
