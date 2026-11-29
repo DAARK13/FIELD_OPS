@@ -219,20 +219,20 @@ canvas{display:block}
  <div id="help" class="panel">
   <b>Tab : 이 도움말 숨기기 / 보이기</b><br>
   Enter : 채팅 (같은 방 전체) · V 누르고 있기 : 음성 통화로 말하기 (멀티플레이)<br>
-  WASD 이동 · SPACE 점프 · SHIFT 달리기(스태미나) · SPACE 두 번: 슬라이딩 (스태미나 최대치의 1/3)<br>
+  WASD 이동 · SPACE 점프 · SHIFT 달리기(스태미나) · SPACE 두 번: 슬라이딩 (스태미나 최대치의 1/4)<br>
   내 수류탄은 나에게 피해 없음 · 발밑에서 터지면 위로, 뒤에서 터지면 앞으로 튕겨 나감 (폭발 점프)<br>
   폭발 활: 우클릭으로 당기기(오래 당길수록 멀리·강하게) · 좌클릭 발사 · 맞은 곳 반경 2.5m 폭발<br>
   좌클릭 공격(소총 연사) · R 재장전<br>
   우클릭: 조준 / 투척물·표창 궤적 표시 (표창은 우클릭을 떼면 던짐)<br>
   Q / C : 액티브 스킬 (장비 선택에서 고름 · 청소기 범위 7m / 방망이 범위 14m / 굉음 범위 9m)<br>
   패시브 스킬 1개 (장비 선택에서 고름 · ☠️ 역병의사 / 💪 근육질 / 🧟 좀비)<br>
-  창: 사거리 9m · 몸통 85 / 헤드 120 · 조준선 정중앙에 맞아야만 명중 · 공격 간격 1.5초 · 벽을 찌르면 1.95초<br>
+  창: 사거리 7m · 몸통 85 / 헤드 120 · 조준선 정중앙에 맞아야만 명중 · 공격 간격 1초 · 벽을 찌르면 1.3초<br>
   작은 나무 상자는 걸어서 밟고 올라감 · 컨테이너는 옆 상자에서 점프해서 올라감<br>
   수면총: 2발뿐 (보급으로 안 채워짐) · 맞으면 2초간 아무것도 못 함 · 대신 받는 피해 -25%<br>
   마우스 휠 또는 숫자키 : 장비 전환<br>
   E : 보급 상자 열기 (탄약·화염방사기 연료·표창은 항상 지급 + 1~3개 무작위 · 에너지 드링크는 매번 포함 · 연막탄/섬광탄/화염병도 나옴)<br>
   보급은 20초마다 하늘에서 투하됩니다<br>
-  체력 150 · 소총 65/33 · 저격 195/117 · 권총 62/29 · 셰리프 150/52 · 쇼티 2연발 · 샷건 펠릿 8발 · 칼 60 · 표창 베기 52 / 투척 45(헤드 91 · 거대 표창) · 수류탄 최대 130<br>
+  체력 150 · 소총 52/33 (탄창 20) · 저격 195/117 · 권총 62/29 · 셰리프 150/52 · 쇼티 2연발 · 샷건 펠릿 8발 · 칼 60 · 표창 베기 52 / 투척 45(헤드 91 · 거대 표창) · 수류탄 최대 130<br>
   화염방사기: 부채꼴 9.5m · 0.5초당 6 · 마지막 타격 후 2초간 도트(0.5초당 6) · 맞으면 3초간 화상: 그동안 화염 피해 2배 · 연료는 보급으로만 · 역병의사는 같은 성능으로 역병(병)을 뿜음<br>
   섬광탄: 공중에서 또는 튕긴 직후 터짐 · 화면 안에 보이면 실명<br>
   진흙(참호 바닥 · 갈색 웅덩이) : 이동속도 -10%<br>
@@ -771,7 +771,7 @@ const SK_ORDER = ['vac', 'bat', 'roar'], SK_KEY = ['Q', 'C'];
   if (!Array.isArray(K) || K.length !== 2 || !K.every(k => k === null || SK_ORDER.includes(k)) || (K[0] && K[0] === K[1])) settings.skills = ['vac', null];
 }
 const PASSIVES = { // 진짜 패시브: 1개만, 항상 적용 (다음 부활부터 반영)
-  plague: { icon: '☠️', name: '역병의사',   desc: '내 연막탄은 역병 연막 (잠깐이라도 들어간 적은 5초간 초당 15 피해) · 내 화염방사기는 역병을 뿜음 (화상 대신 병: 이동속도 감소 · 시야 좁아짐)' },
+  plague: { icon: '☠️', name: '역병의사',   desc: '내 연막탄은 역병 연막 (잠깐이라도 들어간 적은 5초간 초당 15 피해) · 내 화염방사기는 역병을 뿜음 (화상 대신 병: 3초간 0.5초마다 3 지속 피해 · 그동안 받는 회복량 절반)' },
   muscle: { icon: '💪', name: '근육질',     desc: '스태미나 소모 -20% · 투척물 30% 더 멀리 · 대신 총 장전 +25% 느림, 총으로 전환 느림' },
   zombie: { icon: '🧟', name: '좀비',       desc: '적을 처치하면 마지막으로 입힌 피해의 50%만큼 체력 회복 (저격소총 처치는 회복 없음)' }
 };
@@ -825,8 +825,12 @@ function buildSniper() {
   add(.045, .04, .2, 0, .06, .4, C.od);
   add(.052, .11, .015, 0, -.03, .64, C.blk);
   add(.035, .09, .04, 0, -.08, .12, C.blk, -.3);
-  add(.04, .08, .06, 0, -.07, -.05, C.blk);
-  add(.03, .02, .02, .045, .02, .1, C.gold);
+  const magG = new THREE.Group(); r.add(magG); r.userData.mag = magG; // 탄창 (장전 때 빠졌다 들어감)
+  { const m1 = new THREE.Mesh(new THREE.BoxGeometry(.04, .08, .06), mat(C.blk)); m1.position.set(0, -.07, -.05); magG.add(m1);
+    const m2 = new THREE.Mesh(new THREE.BoxGeometry(.042, .012, .062), mat(C.gold)); m2.position.set(0, -.112, -.05); magG.add(m2); }
+  const boltG = new THREE.Group(); boltG.position.set(.03, .02, .1); r.add(boltG); r.userData.bolt = boltG; // 볼트 손잡이 (총열 방향 축으로 돌고 뒤로 당겨짐)
+  { const st = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .05, 8), mat(C.dgray)); st.rotation.z = Math.PI / 2; st.position.x = .025; boltG.add(st);
+    const kn = new THREE.Mesh(new THREE.SphereGeometry(.015, 10, 8), mat(C.gold)); kn.position.set(.05, -.004, 0); boltG.add(kn); }
   add(.01, .1, .01, -.03, -.08, -.55, C.dgray, .25);
   add(.01, .1, .01, .03, -.08, -.55, C.dgray, .25);
   add(.04, .012, .3, 0, .05, -.02, C.dgray);
@@ -899,6 +903,9 @@ function buildRifle() {
   cyl(.03, .05, 0, Y(24), Z(215), C.blk, .022);
   cyl(.026, .04, 0, Y(24), Z(285), C.blk);
   cyl(.0235, .01, 0, Y(24), Z(250), C.gold);
+  const chG = new THREE.Group(); chG.position.set(.04, Y(52), Z(250)); r.add(chG); r.userData.ch = chG; r.userData.chZ = chG.position.z; // 장전손잡이 (AK처럼 오른쪽)
+  { const st = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .03, 8), mat(C.dgray)); st.rotation.z = Math.PI / 2; chG.add(st);
+    const kn = new THREE.Mesh(new THREE.BoxGeometry(.012, .016, .022), mat(C.gold)); kn.position.x = .018; chG.add(kn); }
   cyl(.026, .004, 0, Y(24), Z(215) - .027, C.glass);
   cyl(.02, .004, 0, Y(24), Z(285) + .021, C.glass);
   r.position.set(.32, -.30, -.78);
@@ -907,6 +914,8 @@ function buildRifle() {
 const gun = new THREE.Group();
 camera.add(gun);
 const rifleG = buildRifle(); gun.add(rifleG); const rifleMag = rifleG.userData.mag;
+const rifleMagPivot = new THREE.Group(); rifleMagPivot.position.set(0, -.035, -.105); rifleG.add(rifleMagPivot); // 탄창 뒤쪽 걸쇠를 축으로 앞으로 젖혀 뺌 (AK식)
+rifleMagPivot.add(rifleMag); rifleMag.position.set(0, .035, .105);
 const flash = new THREE.Mesh(new THREE.BoxGeometry(.18, .18, .12), new THREE.MeshBasicMaterial({ color: 0xffdd66 }));
 flash.position.set(.32, -.20, -1.5);
 flash.visible = false;
@@ -1031,18 +1040,22 @@ function buildPistol() { // 화이트 + 골드 장식, 길쭉한 소음기
     m.rotation.x = Math.PI / 2; m.position.set(x, y, z); r.add(m); return m;
   };
   const WH = 0xf2efe8, GD = 0xc9a227;
-  add(.044, .05, .2, 0, .03, -.02, WH);                          // 슬라이드
+  const pSl1 = add(.044, .05, .2, 0, .03, -.02, WH);             // 슬라이드
   cyl(.03, .42, 0, .032, -.32, WH);                              // 소음기
   for (const z of [-.14, -.27, -.4, -.51]) cyl(.033, .014, 0, .032, z, GD); // 금색 링
   add(.008, .018, .34, 0, .07, -.3, GD);                         // 소음기 위 금색 능선
-  add(.046, .012, .18, 0, .058, -.02, GD);                       // 슬라이드 금색 라인
+  const pSl2 = add(.046, .012, .18, 0, .058, -.02, GD);          // 슬라이드 금색 라인
   add(.038, .04, .2, 0, -.012, -.02, WH);                        // 프레임
   add(.036, .11, .06, 0, -.085, .05, WH, -.22);                  // 손잡이
   add(.01, .115, .012, 0, -.085, .083, GD, -.22);                // 손잡이 뒤쪽 금색 곡선
   add(.008, .05, .14, 0, .075, .06, GD, -.25);                   // 뒤쪽 금색 날개
-  add(.022, .014, .012, 0, .066, .075, GD);                      // 가늠자
+  const pSl3 = add(.022, .014, .012, 0, .066, .075, GD);         // 가늠자
   const tg = new THREE.Mesh(new THREE.TorusGeometry(.03, .005, 6, 12, Math.PI), gm(GD));
   tg.rotation.set(0, Math.PI / 2, Math.PI); tg.position.set(0, -.032, -.02); r.add(tg); // 금색 방아쇠울
+  const slide = new THREE.Group(); r.add(slide); for (const m of [pSl1, pSl2, pSl3]) slide.add(m); r.userData.slide = slide; // 쏠 때·장전 때 뒤로 밀림
+  const pmag = new THREE.Group(); r.add(pmag); r.userData.mag = pmag; // 손잡이 속 탄창
+  { const mt = new THREE.Mesh(new THREE.BoxGeometry(.026, .1, .04), gm(0x2a2a2a)); mt.position.set(0, -.09, .05); mt.rotation.x = -.22; pmag.add(mt);
+    const mb = new THREE.Mesh(new THREE.BoxGeometry(.034, .012, .055), gm(GD)); mb.position.set(0, -.145, .063); mb.rotation.x = -.22; pmag.add(mb); }
   r.position.set(.30, -.27, -.5);
   return r;
 }
@@ -1144,10 +1157,13 @@ function buildSheriff() {
   add(.014, .02, .34, 0, .056, -.25, DK);                  // 총열 위 리브
   add(.01, .022, .012, 0, .07, -.41, GD, 0, .8);           // 가늠쇠
   cyl(.0175, .012, 0, .035, -.42, GD, .8);                 // 총구 금색 링
-  cyl(.036, .075, 0, .02, -.04, ST);                       // 실린더
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; cyl(.008, .077, Math.cos(a) * .024, .02 + Math.sin(a) * .024, -.04, DK); }
+  const cylG = new THREE.Group(); cylG.position.set(0, .02, -.04); r.add(cylG); r.userData.cyl = cylG; r.userData.cylX = 0; // 실린더 (장전 때 왼쪽으로 열림)
+  cylG.add(cyl(.036, .075, 0, 0, 0, ST));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; cylG.add(cyl(.008, .077, Math.cos(a) * .024, Math.sin(a) * .024, 0, DK)); }
+  for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * Math.PI * 2; cylG.add(add(.007, .007, .06, Math.cos(a) * .0362, Math.sin(a) * .0362, 0, DK)); } // 실린더 홈 (도는 게 보이도록)
   add(.04, .06, .14, 0, .015, .03, ST);                    // 프레임
-  add(.022, .016, .05, 0, .055, .07, DK, -.3);             // 공이치기
+  const hamG = new THREE.Group(); hamG.position.set(0, .055, .07); r.add(hamG); r.userData.hammer = hamG; // 공이치기
+  hamG.add(add(.022, .016, .05, 0, 0, 0, DK));
   add(.036, .12, .055, 0, -.07, .1, WD, -.35, .05, .8);    // 나무 손잡이
   add(.038, .02, .057, 0, -.125, .12, GD, -.35, .8);       // 손잡이 금색 캡
   guard(0, -.02, .02, GD);
@@ -1158,10 +1174,17 @@ function buildSheriff() {
 function buildShorty() {
   const r = new THREE.Group(), { add, cyl, guard } = partKit(r);
   const ST = 0x3b3f45, DK = 0x1c1e22, WD = 0x7a4a22, GD = 0xc9a227;
-  for (const sx of [-.017, .017]) { cyl(.017, .26, sx, .03, -.2, ST); cyl(.0185, .012, sx, .03, -.33, GD, .8); }
-  add(.012, .01, .24, 0, .05, -.2, DK);                     // 총열 사이 리브
+  const brG = new THREE.Group(); brG.position.set(0, -.01, -.08); r.add(brG); r.userData.barrels = brG; // 중절식 총열 (경첩을 축으로 꺾임)
+  const toB = m => { m.position.sub(brG.position); brG.add(m); return m; };
+  for (const sx of [-.017, .017]) { toB(cyl(.017, .26, sx, .03, -.2, ST)); toB(cyl(.0185, .012, sx, .03, -.33, GD, .8)); }
+  toB(add(.012, .01, .24, 0, .05, -.2, DK));                // 총열 사이 리브
+  const ns = new THREE.Group(); brG.add(ns); r.userData.newShells = ns; ns.visible = false; // 장전 때 밀어 넣는 새 탄 2발
+  for (const sx of [-.017, .017]) {
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .06, 10), new THREE.MeshStandardMaterial({ color: 0xc8302a, roughness: .5 })); sh.rotation.x = Math.PI / 2; sh.position.set(sx, .04, .02); ns.add(sh);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .012, 10), new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: .8, roughness: .3 })); cap.rotation.x = Math.PI / 2; cap.position.set(sx, .04, .052); ns.add(cap);
+  }
   add(.062, .06, .12, 0, .02, -.02, DK);                    // 기관부
-  add(.064, .045, .14, 0, -.01, -.15, WD, 0, .1, .7);       // 나무 앞손잡이
+  toB(add(.064, .045, .14, 0, -.01, -.15, WD, 0, .1, .7));  // 나무 앞손잡이 (총열과 같이 꺾임)
   add(.038, .11, .05, 0, -.07, .07, WD, -.4, .1, .7);       // 손잡이
   add(.04, .018, .052, 0, -.12, .09, GD, -.4, .8);          // 손잡이 금색 캡
   guard(0, -.02, .0, GD);
@@ -1190,25 +1213,40 @@ const flashSh = flash.clone(); flashSh.scale.setScalar(.7); flashSh.position.set
 const shortyG = buildShorty(), shorty = new THREE.Group(); shorty.add(shortyG); camera.add(shorty); shorty.visible = false;
 const flashSt = flash.clone(); flashSt.scale.setScalar(1.3); flashSt.position.set(.30, -.25, -.9); flashSt.visible = false; shorty.add(flashSt);
 const flamerG = buildFlamer(), flamer = new THREE.Group(); flamer.add(flamerG); camera.add(flamer); flamer.visible = false;
-// 수면총: 흰색 + 파란색 마취총, 아래에 CO2 통
+// 수면총: 네온 마취총 (검은 무광 몸체 + 시안·마젠타 발광 띠 + 빛나는 보라 약물 튜브 + 홀로그램 조준경)
 function buildSleeper() {
-  const r = new THREE.Group(), { add, cyl, guard } = partKit(r);
-  const WH = 0xe8eef5, BL = 0x3a6fd8, DK = 0x1b1f27, GL = 0x9fd8ff, PK = 0xff5ad1;
-  add(.046, .055, .22, 0, .03, -.03, WH, 0, .3, .4);           // 몸체
-  cyl(.02, .3, 0, .035, -.28, BL, .4, .3);                      // 굵은 총열
-  cyl(.024, .02, 0, .035, -.43, DK);                            // 총구
-  cyl(.007, .03, 0, .035, -.445, PK, .2, .5);                   // 총구에 보이는 분홍 다트
-  const co2 = cyl(.014, .16, 0, -.008, -.17, GL, .2, .2);       // CO2 통
-  co2.material.transparent = true; co2.material.opacity = .7;
-  add(.05, .012, .1, 0, .062, -.03, BL, 0, .3, .4);             // 윗면 파란 띠
-  add(.036, .11, .06, 0, -.07, .05, BL, -.22, .2, .5);          // 손잡이
-  add(.012, .02, .012, 0, .066, .06, DK);                       // 가늠자
-  guard(0, -.02, -.02, DK);
+  const r = new THREE.Group(), glow = [];
+  const nm = (c, ei) => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: ei, roughness: .3, metalness: .1 }); m.userData.base = ei; glow.push(m); return m; };
+  const BODY = new THREE.MeshStandardMaterial({ color: 0x15161f, metalness: .6, roughness: .28 }), TRIM = new THREE.MeshStandardMaterial({ color: 0x2c3044, metalness: .8, roughness: .25 });
+  const CY = nm(0x00eaff, 1.8), MG = nm(0xff2fe6, 1.8), VI = nm(0x8f5bff, 1.5);
+  const bx = (w, h, d, x, y, z, m, rx = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.x = rx; r.add(o); return o; };
+  const cz = (rad, len, x, y, z, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, len, 16), m); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); r.add(o); return o; };
+  bx(.046, .056, .22, 0, .03, -.03, BODY);                                   // 몸체
+  bx(.03, .006, .2, 0, .061, -.03, CY);                                      // 윗면 시안 띠
+  for (const sx of [-1, 1]) { bx(.003, .01, .19, sx * .0235, .035, -.03, MG); bx(.003, .006, .08, sx * .0235, .015, .02, CY); } // 옆면 마젠타·시안 라인
+  cz(.02, .3, 0, .035, -.28, BODY);                                          // 총열
+  [-.18, -.25, -.32, -.39].forEach((z, i) => cz(.0215, .008, 0, .035, z, i % 2 ? MG : CY)); // 발광 링 4개
+  cz(.025, .024, 0, .035, -.43, TRIM);                                       // 총구
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.019, .003, 8, 20), MG); ring.position.set(0, .035, -.443); r.add(ring); // 총구 네온 고리
+  const dart = new THREE.Mesh(new THREE.ConeGeometry(.007, .03, 8), CY); dart.rotation.x = -Math.PI / 2; dart.position.set(0, .035, -.455); r.add(dart); // 빛나는 다트 끝
+  cz(.015, .17, 0, -.008, -.17, new THREE.MeshStandardMaterial({ color: 0xbfd8ff, transparent: true, opacity: .25, roughness: .05, metalness: .1 })); // 투명 약물 튜브
+  cz(.009, .15, 0, -.008, -.17, VI);                                         // 안에서 빛나는 보라 약물
+  for (const z of [-.08, -.26]) cz(.017, .012, 0, -.008, z, TRIM);          // 튜브 고정 링
+  bx(.036, .11, .06, 0, -.07, .05, BODY, -.22);                              // 손잡이
+  bx(.004, .09, .006, 0, -.07, .081, CY, -.22);                              // 손잡이 뒤 시안 라인
+  bx(.038, .012, .044, 0, -.122, .062, MG, -.22);                            // 손잡이 바닥 마젠타
+  bx(.03, .004, .03, 0, .066, .03, TRIM);                                    // 홀로그램 조준경 받침
+  for (const sx of [-1, 1]) bx(.003, .03, .004, sx * .014, .083, .03, TRIM); // 조준경 틀
+  bx(.03, .003, .004, 0, .099, .03, TRIM);
+  const holo = new THREE.Mesh(new THREE.PlaneGeometry(.025, .028), new THREE.MeshBasicMaterial({ color: 0xff3df2, transparent: true, opacity: .18, side: THREE.DoubleSide, depthWrite: false })); holo.position.set(0, .083, .03); r.add(holo);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(.0025, 6, 6), MG); dot.position.set(0, .083, .029); r.add(dot); // 떠 있는 조준점
+  const tg = new THREE.Mesh(new THREE.TorusGeometry(.026, .004, 6, 12, Math.PI), CY); tg.rotation.set(0, Math.PI / 2, Math.PI); tg.position.set(0, -.02, -.02); r.add(tg); // 네온 방아쇠울
+  r.userData.glow = glow;
   r.position.set(.30, -.27, -.5);
   return r;
 }
 const sleeperG = buildSleeper(), sleeper = new THREE.Group(); sleeper.add(sleeperG); camera.add(sleeper); sleeper.visible = false;
-const flashSl = flash.clone(); flashSl.scale.setScalar(.45); flashSl.material = new THREE.MeshBasicMaterial({ color: 0xbfe6ff }); flashSl.position.set(.30, -.235, -.95); flashSl.visible = false; sleeper.add(flashSl);
+const flashSl = flash.clone(); flashSl.scale.setScalar(.45); flashSl.material = new THREE.MeshBasicMaterial({ color: 0xff4df0 }); flashSl.position.set(.30, -.235, -.95); flashSl.visible = false; sleeper.add(flashSl);
 // 창: 긴 나무 자루 + 강철 창날 + 금색 고리 + 빨간 술 · 두 손으로 쥠
 const spear = new THREE.Group(), spearG = new THREE.Group();
 {
@@ -1359,6 +1397,21 @@ function updateFlameFx(dt) {
     const u = f.t / f.life; f.m.scale.setScalar((.4 + u * 2.6 * (1 - u * .4)) * (f.k || 1));
   }
 }
+// 탄피: 저격 볼트 · 셰리프 실린더 · 쇼티 중절 때 튀어나감 (총 모델에 붙어서 잠깐 날아감)
+const shells = [];
+function spawnShell(parent, pos, vel, color = 0xc9a227, len = .05, rad = .008) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, len, 8), new THREE.MeshStandardMaterial({ color, metalness: .7, roughness: .3 }));
+  m.rotation.z = Math.PI / 2; m.position.copy(pos); parent.add(m);
+  shells.push({ m, parent, v: vel.clone(), t: 0 });
+}
+function ejectShell() { spawnShell(sniperG, new THREE.Vector3(.05, .04, .06), new THREE.Vector3(.9 + Math.random() * .3, 1 + Math.random() * .3, .15)); sfx(2200, .04, 'square', .015); }
+function updateShells(dt) {
+  for (let i = shells.length - 1; i >= 0; i--) {
+    const sh = shells[i]; sh.t += dt; sh.v.y -= 5 * dt;
+    sh.m.position.addScaledVector(sh.v, dt); sh.m.rotation.x += dt * 25; sh.m.rotation.y += dt * 12;
+    if (sh.t > .6) { sh.parent.remove(sh.m); sh.m.geometry.dispose(); sh.m.material.dispose(); shells.splice(i, 1); }
+  }
+}
 // 표창 투척체
 const shus = [], SHU_SPEED = 38, SHU_G = 5, SHU_SCALE = 14, SHU_HIT_R = 1.5; // 거대 표창: 크기 ×14, 판정 반경 1.5m
 function handLaunch(off, speed) { // 손 위치에서 화면 중앙이 가리키는 곳을 향해 발사 (궤적이 시선과 겹치지 않아 잘 보임)
@@ -1441,17 +1494,67 @@ function applyTeamLook(p) { // 팀에 따라 몸 색 + 이름표 갱신
   for (const m of u.body) m.material.color.setHex(t ? TEAM_COL[t] : u.baseColor);
   drawNameTag(u.nm, t);
 }
-function makeAvatar(name, color) {
-  const g = new THREE.Group();
-  const part = (w, h, d, x, y, z, c) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
-    m.position.set(x, y, z); g.add(m); return m;
+function makeAvatar(name, color) { // 군인 캐릭터: 군화·바지·무릎보호대·벨트·몸통(팀 색)·방탄조끼·팔·장갑 낀 손·목·얼굴·헬멧 + 소총
+  const g = new THREE.Group(), body = [];
+  const SKIN = 0xd9b38c, PANTS = 0x3c4535, VEST = 0x4b5337, POUCH = 0x3f4630, BOOT = 0x2a241d, GLOVE = 0x2e2b26, HELM = 0x56603f, STRAP = 0x2f2a22;
+  const bx = (p, w, h, d, x, y, z, c, head) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); if (head) m.userData.head = true; p.add(m); return m; };
+  const legs = [], shins = [];
+  for (const sx of [-1, 1]) { // 다리: 엉덩이를 축으로 흔들리고 무릎에서 굽음
+    const hip = new THREE.Group(); hip.position.set(sx * .12, .84, 0); g.add(hip); legs.push(hip);
+    bx(hip, .17, .42, .19, 0, -.21, 0, PANTS);                      // 허벅지
+    bx(hip, .06, .11, .1, sx * .1, -.22, -.01, POUCH);               // 허벅지 주머니
+    const knee = new THREE.Group(); knee.position.set(0, -.42, 0); hip.add(knee); shins.push(knee);
+    bx(knee, .18, .1, .2, 0, 0, -.015, 0x30372b);                   // 무릎 보호대
+    bx(knee, .15, .34, .17, 0, -.19, 0, PANTS);                     // 정강이
+    bx(knee, .17, .13, .29, 0, -.36, -.04, BOOT);                   // 군화
+    bx(knee, .175, .03, .3, 0, -.425, -.04, 0x15120e);              // 밑창
+    bx(knee, .172, .02, .2, 0, -.3, -.02, 0x1c1814);                // 군화 끈 묶음
+  }
+  bx(g, .42, .16, .24, 0, .9, 0, PANTS);                            // 골반
+  bx(g, .44, .06, .26, 0, .98, 0, STRAP);                           // 벨트
+  bx(g, .07, .05, .02, 0, .98, -.135, 0xb9a24a);                    // 버클
+  body.push(bx(g, .44, .5, .25, 0, 1.25, 0, color));                 // 몸통 (팀 색 셔츠)
+  bx(g, .47, .36, .29, 0, 1.24, 0, VEST);                           // 방탄조끼
+  for (const x of [-.13, 0, .13]) { bx(g, .1, .12, .05, x, 1.13, -.16, POUCH); bx(g, .1, .02, .055, x, 1.19, -.162, 0x343a28); } // 탄창 주머니 + 덮개
+  bx(g, .14, .08, .04, .1, 1.36, -.155, POUCH);                     // 가슴 무전기 주머니
+  bx(g, .015, .12, .015, .15, 1.45, -.15, 0x111111);                // 무전기 안테나
+  bx(g, .18, .12, .06, 0, 1.24, .17, POUCH);                        // 등 쪽 수통 주머니
+  for (const sx of [-1, 1]) bx(g, .1, .05, .3, sx * .19, 1.47, 0, VEST); // 어깨끈
+  const arms = [];
+  const arm = (sx, upX, foreX, rz) => { // 팔: 어깨 축 + 팔꿈치 축 + 장갑 낀 손 (소총을 쥔 자세)
+    const sh = new THREE.Group(); sh.position.set(sx * .29, 1.44, 0); sh.rotation.set(upX, 0, rz); g.add(sh); arms.push(sh);
+    body.push(bx(sh, .13, .3, .14, 0, -.15, 0, color));             // 윗팔 (팀 색 소매)
+    bx(sh, .15, .08, .16, 0, -.03, 0, VEST);                        // 어깨 패드
+    bx(sh, .135, .03, .145, 0, -.27, 0, 0x6b7552);                  // 걷어 올린 소매 단
+    const el = new THREE.Group(); el.position.set(0, -.3, 0); el.rotation.x = foreX; sh.add(el);
+    bx(el, .11, .26, .12, 0, -.13, 0, SKIN);                        // 아래팔 (맨살)
+    bx(el, .1, .1, .11, 0, -.3, 0, GLOVE);                          // 장갑 낀 손
+    for (let f = 0; f < 3; f++) bx(el, .025, .045, .1, -.035 + f * .035, -.37, 0, GLOVE); // 손가락
+    bx(el, .03, .06, .05, sx * -.055, -.29, -.03, GLOVE);           // 엄지
   };
-  part(.5, .7, .3, 0, .35, 0, 0x2b3340);
-  g.userData.body = [part(.6, .7, .35, 0, 1.05, 0, color), part(.14, .5, .14, .38, 1.05, -.05, color), part(.14, .5, .14, -.38, 1.05, -.05, color)]; g.userData.baseColor = color;
-  part(.08, .1, .6, .3, 1.15, -.4, 0x222222);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), mat(0xd9b38c));
-  head.position.y = 1.6; head.userData.head = true; g.add(head);
+  arm(1, .9, .7, -.1);   // 오른팔: 손잡이를 쥠
+  arm(-1, 1.25, .25, .45); // 왼팔: 총열 아래를 받침
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.065, .075, .1, 10), mat(SKIN)); neck.position.y = 1.53; g.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.16, 16, 12), mat(SKIN)); head.scale.set(1, 1.08, 1.02); head.position.y = 1.68; head.userData.head = true; g.add(head);
+  bx(g, .15, .06, .12, 0, 1.575, -.065, SKIN, true);                // 턱
+  for (const sx of [-1, 1]) {
+    bx(g, .045, .026, .02, sx * .055, 1.7, -.148, 0xf4f4f0, true);  // 눈 흰자
+    bx(g, .022, .022, .022, sx * .055, 1.7, -.155, 0x2a1d14, true); // 눈동자
+    bx(g, .06, .014, .02, sx * .055, 1.737, -.15, 0x3a2a1c, true);  // 눈썹
+    bx(g, .03, .06, .05, sx * .158, 1.68, 0, 0xcfa47c, true);       // 귀
+  }
+  bx(g, .03, .05, .04, 0, 1.665, -.163, 0xcfa47c, true);            // 코
+  bx(g, .06, .012, .02, 0, 1.615, -.15, 0x7a3e33, true);            // 입
+  bx(g, .13, .03, .02, 0, 1.585, -.12, 0x5a4636, true);             // 수염 자국
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(.185, 16, 10, 0, Math.PI * 2, 0, Math.PI * .55), mat(HELM)); helm.position.y = 1.7; helm.userData.head = true; g.add(helm);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(.19, .2, .025, 16), mat(0x4a5336)); brim.position.y = 1.74; brim.userData.head = true; g.add(brim);
+  bx(g, .09, .04, .05, 0, 1.85, -.13, 0x30352a, true);              // 헬멧 앞 장비 받침
+  bx(g, .26, .025, .03, 0, 1.8, .16, 0x30352a, true);               // 헬멧 뒤 끈
+  for (const sx of [-1, 1]) bx(g, .015, .15, .02, sx * .15, 1.62, -.03, STRAP, true); // 턱끈
+  const gunG = new THREE.Group(); gunG.position.set(.06, 1.22, -.42); g.add(gunG); // 들고 있는 소총
+  bx(gunG, .06, .09, .5, 0, 0, 0, 0x1d1f22); bx(gunG, .03, .03, .3, 0, .01, -.38, 0x2a2d31); bx(gunG, .05, .14, .07, 0, -.11, -.06, 0x1d1f22);
+  bx(gunG, .055, .08, .22, 0, -.02, .32, 0x3a2c1d); bx(gunG, .035, .045, .14, 0, .07, -.02, 0x111111);
+  g.userData.body = body; g.userData.baseColor = color; g.userData.legs = legs; g.userData.shins = shins; g.userData.arms = arms;
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
   const x = c.getContext('2d');
   const nmTex = new THREE.CanvasTexture(c); g.userData.nm = { c, x, t: nmTex, name };
@@ -1491,16 +1594,16 @@ const NW = WNAME.length;
 const ORDER = [0, 9, 3, 10, 14, 4, 11, 12, 16, 1, 13, 15, 2, 5, 6, 8]; // 슬롯 정렬 순서 (총기 → 권총 → 근접 → 투척물)
 const THROW_KIND = { 2: 'frag', 5: 'smoke', 6: 'flash', 8: 'molotov' };
 const START_CNT = { 2: 3, 5: 2, 6: 2, 8: 2, 13: 3, 14: 8 }; // 폭발 화살 8발        // 출발 시 개수 (표창 3개)
-const MAG = { 0: 15, 3: 5, 4: 12, 9: 6, 11: 6, 12: 4, 16: 2 }, RELOAD = { 0: 3000, 3: 2200, 4: 1100, 9: 2400, 11: 2250, 12: 1750, 16: 1000 }; // 돌격소총 장전 3초
-const START_AMMO = { 0: [15, 120], 3: [5, 10], 4: [12, 48], 9: [6, 18], 11: [6, 24], 12: [4, 16], 16: [2, 0] }; // 수면총: 2발뿐 (보급 없음)
+const MAG = { 0: 20, 3: 5, 4: 12, 9: 6, 11: 6, 12: 4, 16: 2 }, RELOAD = { 0: 3000, 3: 2200, 4: 1100, 9: 2400, 11: 2250, 12: 1750, 16: 1000 }; // 돌격소총 장전 3초
+const START_AMMO = { 0: [20, 120], 3: [5, 10], 4: [12, 48], 9: [6, 18], 11: [6, 24], 12: [4, 16], 16: [2, 0] }; // 수면총: 2발뿐 (보급 없음)
 const DROP_AMMO = { 0: [60, 180, '소총'], 3: [5, 25, '저격소총'], 4: [24, 72, '권총'], 9: [6, 36, '샷건'], 11: [12, 36, '셰리프'], 12: [8, 32, '쇼티'] }; // [보급 지급량, 예비 최대, 이름]
 const SPEED_MUL = { 1: 1.15, 4: 1.1, 11: 1.05, 12: 1.1, 13: 1.15, 16: 1.1 }; // 들고 있을 때 이동속도
 const FUEL_MAX = 100, FUEL_RATE = 12.5, FL_R = 9.5, FL_COS = .87; // 화염방사기: 연료 100 = 8초 분사 · 사거리 9.5m · 부채꼴 ±30°
-const SPEAR_R = 9, SPEAR_INT = 1500, SPEAR_STUCK = 1.3; // 창: 사거리 9m (굉음과 같음) · 공격 간격 1.5초 (벽을 찌르면 1.3배 = 1.95초)
+const SPEAR_R = 7, SPEAR_INT = 1000, SPEAR_STUCK = 1.3; // 창: 사거리 7m · 공격 간격 1초 (벽을 찌르면 1.3배 = 1.3초)
 let spearT = -1e9, spearReady = 0;
 const owned = new Array(NW).fill(false), slots = [], cnt = new Array(NW).fill(0);
 const gAmmo = {}, gRes = {};
-let fuel = FUEL_MAX, toastUntil = 0;
+let fuel = FUEL_MAX, toastUntil = 0, boltT = -1e9, pistolShotT = -1e9, sheriffShotT = -1e9, sheriffSpin = 0; // boltT: 저격소총 마지막 발사 (볼트 모션)
 let flashStart = 0, flashDur = 0, flashPeak = 0, drinkT = -1e9; // 섬광 효과 / 에너지 드링크 모션
 let burnUntil = 0, dotUntil = 0, flameStreak = -1e9, flameLast = -1e9; // 화상 상태
 let respawnAt = 0, deathMsg = '';
@@ -1621,9 +1724,9 @@ function sfx(f, d, type = 'square', v = .05) {
     o.connect(g); g.connect(ac.destination); o.start(); o.stop(t + d);
   } catch (e) {}
 }
-function tracer(a, b) {
+function tracer(a, b, color = 0xffee88) {
   const len = a.distanceTo(b);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, len), new THREE.MeshBasicMaterial({ color: 0xffee88 }));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, len), new THREE.MeshBasicMaterial({ color }));
   m.position.copy(a).lerp(b, .5); m.lookAt(b); scene.add(m);
   setTimeout(() => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }, 70);
 }
@@ -1652,7 +1755,7 @@ function handle(m) {
     case 'f':
       if (m.from !== myId) {
         const e = new THREE.Vector3(+m.b[0], +m.b[1], +m.b[2]);
-        const a0 = new THREE.Vector3(+m.a[0], +m.a[1], +m.a[2]); tracer(a0, e);
+        const a0 = new THREE.Vector3(+m.a[0], +m.a[1], +m.a[2]); tracer(a0, e, m.w === 16 ? 0xff4df0 : undefined);
         if (!m.q) { const fd = Math.min(1, a0.distanceTo(camera.position) / 70); gunshot(GUN_SND[m.w] ? m.w : 0, .7 * (1 - fd * .8), fd); }
         if (m.bl) blood(e); else if (m.n) impact(e, new THREE.Vector3(+m.n[0], +m.n[1], +m.n[2]));
       }
@@ -1662,7 +1765,7 @@ function handle(m) {
         if (myTeam && m.by !== myId && players[m.by] && players[m.by].tm === myTeam) break;
         const nowT = performance.now(), dmg = (m.fl || m.fd) && burnUntil > nowT ? m.dmg * 2 : m.dmg; // 🔥 화상 중(3초)엔 화염 피해 2배 (도트 포함)
         hurt(dmg, m.by);
-        if (m.fl) { flameHit(); dotUntil = nowT + 2100; } else if (m.fd) dotUntil = nowT + 600; else if (m.pl) sickHit(); // 화염 → 화상 / 역병 → 병 (pd = 역병 도트)
+        if (m.fl) { flameHit(); dotUntil = nowT + 2100; } else if (m.fd) dotUntil = nowT + 600; else if (m.pl) sickHit(m.by); // 화염 → 화상 / 역병 → 병 (pd = 역병 도트)
       }
       else {
         const p = players[m.target];
@@ -1672,7 +1775,7 @@ function handle(m) {
           if ((p.sleepUntil || 0) > nb) bd *= .75; // 수면 중엔 받는 피해 -25%
           p.hp -= bd;
           if (m.fl) p.burnUntil = nb + 3000; // 봇 화상 3초
-          if (m.pl) p.sickUntil = nb + 3000; // 봇 병 3초
+          if (m.pl) { if ((p.sickUntil || 0) <= nb) p.sickTick = .5; p.sickUntil = nb + 3000; } // 봇 병 3초
           if (p.hp <= 0) { handle({ t: 'k', by: m.by, victim: p.id }); setTimeout(() => respawnBot(p), 3000); }
         }
       }
@@ -1740,7 +1843,7 @@ function handle(m) {
       const a = players[m.by], v = players[m.victim];
       if (a && m.by !== m.victim) a.kills++;
       if (m.by === myId && m.victim !== myId && activePassive === 'zombie' && alive && started) { // 🧟 좀비: 마지막 타격 피해의 50% 회복
-        const gain = Math.round((lastDealt[m.victim] || 0) * .5);
+        const gain = healAmt((lastDealt[m.victim] || 0) * .5); // 병 중엔 절반
         if (gain > 0) { hp = Math.min(maxHp(), hp + gain); updateHUD(); toast('🧟 처치 회복 +' + gain); sfx(520, .25, 'triangle', .06); }
       }
       if (v) v.deaths++;
@@ -1864,7 +1967,7 @@ function showView(v) {
 }
 /* ---------- 장비 선택 (3개) ---------- */
 const LO = {
-  0: ['🔫', '돌격소총', '연사 · 몸통 33 / 헤드 65', '탄창 15 · 예비 120 · 장전 3초'],
+  0: ['🔫', '돌격소총', '연사 · 몸통 33 / 헤드 52', '탄창 20 · 예비 120 · 장전 3초'],
   3: ['🎯', '저격소총', '단발 · 몸통 117 / 헤드 195 · 발사 간격 1.95초', '탄창 5 · 예비 10 · 우클릭 스코프 · 꺼내는 데 오래 걸림'],
   9: ['💥', '샷건', '펠릿 8발 · 가까울수록 강함 (근거리 최대 128)', '탄창 6 · 예비 18 · 장전 0.8초~ (빈 칸 수에 비례)'],
   10: ['🔥', '화염방사기', '부채꼴 9.5m · 0.5초당 6 · 마지막 타격 후 2초간 도트딜(0.5초당 6) · 맞으면 3초간 화상(화염 피해 2배)', '연료 100% (8초) · 장전 불가 · 보급 연료로만 보충'],
@@ -1873,7 +1976,7 @@ const LO = {
   12: ['🔫', '쇼티', '짧은 쌍열 산탄총 · 한 번에 두 방 (근거리 최대 108)', '탄창 4 · 예비 16 · 이속 +10%'],
   16: ['💤', '수면총', '맞으면 2초간 수면 (아무것도 못 함 · 받는 피해 -25%) · 피해 12', '딱 2발 · 보급으로 안 채워짐 · 이속 +10%'],
   1: ['🔪', '칼', '근접 60 · 이동속도 +15%', '무제한'],
-  15: ['🔱', '창', '사거리 9m · 몸통 85 / 헤드 120 · 조준선 정중앙에 맞아야만 명중', '무제한 · 공격 간격 1.5초 · 벽을 찌르면 1.95초'],
+  15: ['🔱', '창', '사거리 7m · 몸통 85 / 헤드 120 · 조준선 정중앙에 맞아야만 명중', '무제한 · 공격 간격 1초 · 벽을 찌르면 1.3초'],
   14: ['🏹', '폭발 활', '우클릭 당기기 → 좌클릭 발사 · 맞은 곳 반경 2.5m 폭발 58~104', '화살 8 · 많이 당길수록 멀리·강하게 · 내 폭발엔 절반 피해'],
   13: ['✴️', '표창', '좌클릭 베기 52 · 우클릭 투척 45 (헤드 91)', '투척 시 거대 표창(판정 반경 1.5m) · 3개 · 다 던지면 베기 불가 · 보급에서 보충 · 이속 +15%'],
   2: ['💣', '수류탄', '반경 6m · 최대 130', '3개'],
@@ -2025,7 +2128,7 @@ function hurt(dmg, by) {
   updateHUD();
 }
 const GUN = { // 단발·연사 총: 발사 간격(ms), 몸통/헤드 피해, 반동 배수, 소리
-  0:  { int: 110,  body: 33, head: 65,  rk: 1,   snd: [220, .12, .09] },
+  0:  { int: 110,  body: 33, head: 52,  rk: 1,   snd: [220, .12, .09] },
   3:  { int: 1950, body: 117, head: 195, rk: 3,   snd: [120, .3, .2] }, // 발사 간격 1.5배
   4:  { int: 240,  body: 29, head: 62,  rk: 1.7, snd: [260, .12, .07] },
   11: { int: 300,  body: 52, head: 150, rk: 3.2, snd: [140, .22, .14] },  // 셰리프
@@ -2099,9 +2202,15 @@ function shoot() {
   }
   addAmmo(w, -1, 0); updateHUD();
   gunshot(w);
+  if (w === 4) pistolShotT = now;                                  // 권총: 슬라이드 후퇴
+  if (w === 11) { sheriffShotT = now; sheriffSpin += Math.PI / 3; } // 셰리프: 공이치기 + 실린더 한 칸
+  if (w === 3) { // 저격소총: 쏜 뒤 볼트 액션 (철컥-척-척-철컥)
+    boltT = now; sniperG.userData.ejected = false;
+    [[330, 340], [450, 230], [640, 470], [820, 300]].forEach(([ms, f]) => setTimeout(() => { if (cur === 3) sfx(f, .05, 'square', .045); }, ms));
+  }
   const moving = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD;
   const [from, fl] = muzzle(w), r = castShot(gunSpread(w, moving), shotTargets());
-  tracer(from, r.end);
+  tracer(from, r.end, w === 16 ? 0xff4df0 : undefined);
   fl.visible = true; setTimeout(() => fl.visible = false, 50);
   send({ t: 'f', from: myId, a: from.toArray(), b: r.end.toArray(), bl: r.pid ? 1 : 0, n: r.nrm ? r.nrm.toArray() : null, w });
   if (r.pid) {
@@ -2182,11 +2291,14 @@ function updateFlameDots() {
     if (!dd.pl && Math.random() < .5) spawnBurnFx(q.mesh.position);
   }
 }
-function sickHit() { // 역병에 맞으면 3초간 병: 이동속도 -25% · 시야 좁아짐
+let sickBy = null, sickTick = .5;
+const SICK_DMG = 3; // 병: 0.5초마다 3 (초당 6)
+const healAmt = n => Math.round(sick() ? n / 2 : n); // 병에 걸려 있으면 모든 회복량 절반
+function sickHit(by) { // 역병에 맞으면 3초간 병: 지속 피해 + 회복량 절반 (다시 맞으면 3초로 갱신)
   if (!alive || !started) return;
   const now = performance.now();
-  if (now >= sickUntil) toast('🤢 병에 걸렸어요! 3초간 느려지고 시야가 좁아져요');
-  sickUntil = now + 3000; setTimeout(updateHP, 3050);
+  if (now >= sickUntil) { toast('🤢 병에 걸렸어요! 3초간 지속 피해 · 회복량 절반'); sickTick = .5; }
+  sickUntil = now + 3000; sickBy = by; setTimeout(updateHP, 3050);
 }
 function flameHit() { // 화염방사기에 맞으면 3초간 화상: 그동안 화염 피해 2배 (이동 속도는 그대로)
   if (!alive || !started) return;
@@ -2395,7 +2507,7 @@ function openDrop(d) {
       if (owned[14]) { cnt[14] = Math.min(12, cnt[14] + 4); names.push('🏹 폭발 화살 +4'); }
     }
     else if (it === 'nade') { cnt[2] = Math.min(5, cnt[2] + 1); names.push('수류탄 +1'); }
-    else if (it === 'hp') { hp = Math.min(maxHp(), hp + 45); names.push('체력 +45'); }
+    else if (it === 'hp') { const hv = healAmt(45); hp = Math.min(maxHp(), hp + hv); names.push('체력 +' + hv + (hv < 45 ? ' (🤢 병: 절반)' : '')); }
     else if (it === 'smoke') { giveThrow(5, 1); names.push('☁️ 연막탄 +1'); }
     else if (it === 'flash') { giveThrow(6, 1); names.push('✨ 섬광탄 +1'); }
     else if (it === 'molo') { giveThrow(8, 1); names.push('🔥 화염병 +1'); }
@@ -2553,6 +2665,7 @@ function updatePlague(dt) { // 역병 연막: 잠깐이라도 들어가면 5초�
       poisonUntil = now + 5000; poisonBy = c.owner;
     }
     if (now < poisonUntil && (poisonTick -= dt) <= 0) { poisonTick += 1; hurt(15, poisonBy); sfx(140, .2, 'sawtooth', .05); }
+    if (sick() && (sickTick -= dt) <= 0) { sickTick += .5; hurt(SICK_DMG, sickBy); } // 병 지속 피해
   }
   for (const id in players) { // 솔로 봇: 내 역병 연막에 닿으면 같은 규칙으로 피해
     const b = players[id];
@@ -2560,6 +2673,7 @@ function updatePlague(dt) { // 역병 연막: 잠깐이라도 들어가면 5초�
     const bp = b.mesh.position.clone(); bp.y += 1;
     if (clouds.some(c => c.owner === myId && inPlague(bp, c))) { if (now >= (b.poisonUntil || 0)) b.poisonTick = 1; b.poisonUntil = now + 5000; }
     if (now < (b.poisonUntil || 0) && (b.poisonTick -= dt) <= 0) { b.poisonTick += 1; send({ t: 'd', target: id, dmg: 15, by: myId }); }
+    if ((b.sickUntil || 0) > now && (b.sickTick = (b.sickTick ?? .5) - dt) <= 0) { b.sickTick += .5; send({ t: 'd', target: id, dmg: SICK_DMG, by: myId }); } // 봇 병 지속 피해
   }
 }
 
@@ -2803,7 +2917,7 @@ function botAI(dt) {
     if (!b.goal || Math.hypot(b.goal[0] - m.position.x, b.goal[1] - m.position.z) < .8)
       b.goal = [(Math.random() - .5) * 52, (Math.random() - .5) * 52];
     const dx = b.goal[0] - m.position.x, dz = b.goal[1] - m.position.z, d = Math.hypot(dx, dz) || 1;
-    const bsp = 3 * ((b.sickUntil || 0) > nowB ? .75 : 1); // 병에 걸린 봇은 느려짐
+    const bsp = 3;
     m.position.x += dx / d * bsp * dt; m.position.z += dz / d * bsp * dt;
     P.copy(m.position); pushFromPlayers(P, m.position.y, id); collide(P, 0); m.position.x = P.x; m.position.z = P.z;
     m.position.y += (groundAt(m.position.x, m.position.z) - m.position.y) * Math.min(1, dt * 10);
@@ -3136,10 +3250,10 @@ function updateStamina() {
 let vy = 0, grounded = true, stT = 0;
 const SLIDE_DUR = .65, knock = new THREE.Vector3(), slideDir = new THREE.Vector3();
 let slideT = 0, slideCd = 0, crouch = 0, lastSpace = 0;
-function trySlide() { // Space 두 번: 스태미나 최대치의 1/3을 써서 슬라이딩 (네온 E)
-  const now = performance.now(), buff = now < energyUntil, cost = 100 / 3 * (activePassive === 'muscle' ? .8 : 1);
+function trySlide() { // Space 두 번: 스태미나 최대치의 1/4을 써서 슬라이딩 (네온 E)
+  const now = performance.now(), buff = now < energyUntil, cost = 100 / 4 * (activePassive === 'muscle' ? .8 : 1);
   if (!locked || !alive || !started || slideT > 0 || now < slideCd) return;
-  if (!buff && (exhausted || stamina < cost)) { toast('스태미나가 부족해요 (슬라이딩은 최대치의 1/3 필요)'); return; }
+  if (!buff && (exhausted || stamina < cost)) { toast('스태미나가 부족해요 (슬라이딩은 최대치의 1/4 필요)'); return; }
   if (!buff) { stamina -= cost; staminaDelay = .8; }
   const ry = camera.rotation.y, f = new THREE.Vector3(-Math.sin(ry), 0, -Math.cos(ry)), r = new THREE.Vector3(Math.cos(ry), 0, -Math.sin(ry));
   slideDir.set(0, 0, 0);
@@ -3162,10 +3276,10 @@ function animate() {
     const buff = performance.now() < energyUntil; // 에너지 드링크: 5초간 스태미나 무한
     const run = keys.ShiftLeft && mv && slideT <= 0 && (buff || (!exhausted && stamina > 0));
     if (buff) { stamina = 100; exhausted = false; }
-    else if (run) { stamina -= 25 * (activePassive === 'muscle' ? .8 : 1) * dt; /* 근육질: 소모 -20% */ staminaDelay = .8; if (stamina <= 0) { stamina = 0; exhausted = true; } } // 바닥나면 25까지 회복해야 다시 달릴 수 있음
+    else if (run) { stamina -= 17 * (activePassive === 'muscle' ? .8 : 1) * dt; /* 달리기 소모 초당 17 (전보다 느리게 닳음) */ /* 근육질: 소모 -20% */ staminaDelay = .8; if (stamina <= 0) { stamina = 0; exhausted = true; } } // 바닥나면 25까지 회복해야 다시 달릴 수 있음
     else if ((staminaDelay -= dt) <= 0) { stamina = Math.min(100, stamina + 18 * dt); if (exhausted && stamina >= 25) exhausted = false; }
     const mud = grounded && inMud(camera.position.x, camera.position.z); // 진흙: -10%
-    const sp = (run ? 8 : 5) * (SPEED_MUL[cur] || 1) * (mud ? .9 : 1) * (sick() ? .75 : 1) * dt, ry = camera.rotation.y; // 병: 이동속도 -25%
+    const sp = (run ? 8 : 5) * (SPEED_MUL[cur] || 1) * (mud ? .9 : 1) * dt, ry = camera.rotation.y;
     const f = new THREE.Vector3(-Math.sin(ry), 0, -Math.cos(ry)), r = new THREE.Vector3(Math.cos(ry), 0, -Math.sin(ry));
     if (slideT > 0) { // 슬라이딩: 정한 방향으로 빠르게 미끄러지다 감속 (18 → 6)
       slideT = Math.max(0, slideT - dt);
@@ -3217,7 +3331,7 @@ function animate() {
     $('darrow').style.transform = 'rotate(' + (-rel * 180 / Math.PI) + 'deg)';
     $('ddist').textContent = Math.round(nl) + 'm' + (nd.landed ? '' : ' (낙하 중)');
   } else di.style.display = 'none';
-  updateNades(dt); updateFires(dt); updateFlameFx(dt); updateShus(dt); updateArrows(dt); updateVoice(dt); updateSkills(dt); updateFx(dt); updateParts(dt); updateDecals(dt); updateDrops(dt); updateSmoke(dt); updateClouds(dt);
+  updateNades(dt); updateFires(dt); updateFlameFx(dt); updateShus(dt); updateShells(dt); updateArrows(dt); updateVoice(dt); updateSkills(dt); updateFx(dt); updateParts(dt); updateDecals(dt); updateDrops(dt); updateSmoke(dt); updateClouds(dt);
   if (mode === 'solo' && locked) botAI(dt); // 솔로는 일시정지 중 봇도 멈춤
 
   if (mode === 'host' || mode === 'client') {
@@ -3233,6 +3347,14 @@ function animate() {
     const p = players[id];
     if (!p.mesh) continue;
     p.mesh.visible = p.hp > 0;
+    { const u = p.mesh.userData; // 걷기 동작: 움직인 속도만큼 다리를 번갈아 흔들고 무릎을 굽힘
+      if (u.legs) {
+        const px = p.mesh.position.x, pz = p.mesh.position.z, v = u.lx === undefined ? 0 : Math.hypot(px - u.lx, pz - u.lz) / Math.max(dt, 1e-3);
+        u.lx = px; u.lz = pz; u.spd = (u.spd || 0) + (Math.min(v, 9) - (u.spd || 0)) * Math.min(1, dt * 8); u.ph = (u.ph || 0) + u.spd * dt * 2.4;
+        const amt = Math.min(1, u.spd / 4), a = Math.sin(u.ph) * .65 * amt;
+        u.legs[0].rotation.x = a; u.legs[1].rotation.x = -a;
+        u.shins[0].rotation.x = -Math.max(0, Math.sin(u.ph)) * .8 * amt; u.shins[1].rotation.x = -Math.max(0, -Math.sin(u.ph)) * .8 * amt;
+      } }
     if (id !== myId) drawHpBar(p);
     if (p.bot && p.hp > 0 && (p.burnUntil || 0) > performance.now() && Math.random() < .5) spawnBurnFx(p.mesh.position); // 화상 중인 봇
     if (!p.bot) {
@@ -3250,14 +3372,14 @@ function animate() {
   }
 
   swapT = Math.min(1, swapT + dt / ((activePassive === 'muscle' && isFirearm(cur) ? .55 : .4) * (cur === 3 ? 1.5 : 1))); // 근육질: 총으로 전환이 느림 · 저격소총은 꺼내는 데 1.5배
-  const wantAds = aiming && (cur === 0 || cur === 3 || cur === 4 || cur === 9 || cur === 11 || cur === 16) && alive && locked && !reloading && swapT >= 1 && !concussed();
+  const wantAds = aiming && (cur === 0 || cur === 3 || cur === 4 || cur === 9 || cur === 11 || cur === 16) && alive && locked && !reloading && swapT >= 1 && !concussed() && !(cur === 3 && performance.now() - boltT < 1100); // 저격: 볼트 당기는 동안 스코프 풀림
   adsT += ((wantAds ? 1 : 0) - adsT) * Math.min(1, dt * 12);
   { // 폭발 활: 우클릭을 누르고 있으면 1.1초에 걸쳐 끝까지 당김
     const ready = cur === 14 && cnt[14] > 0 && performance.now() - lastShot > BOW_INT && alive && locked && swapT >= 1;
     if (aiming && ready) { if (bowDraw === 0) sfx(140, .5, 'triangle', .03); bowDraw = Math.min(1, bowDraw + dt / 1.1); } else bowDraw = 0;
     poseBow(bowDraw); bowG.userData.nocked.visible = cnt[14] > 0 && performance.now() - lastShot > BOW_INT;
   }
-  const fov = settings.fov + ((cur === 3 ? 20 : cur === 4 ? 58 : cur === 9 ? 60 : cur === 11 || cur === 16 ? 55 : 35) - settings.fov) * adsT - (cur === 14 ? 12 * bowDraw : 0) + 6 * (slideT / SLIDE_DUR) - (sick() ? 14 : 0); // 병: 시야 좁아짐
+  const fov = settings.fov + ((cur === 3 ? 20 : cur === 4 ? 58 : cur === 9 ? 60 : cur === 11 || cur === 16 ? 55 : 35) - settings.fov) * adsT - (cur === 14 ? 12 * bowDraw : 0) + 6 * (slideT / SLIDE_DUR);
   if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   const bob = Math.sin(clock.elapsedTime * 5) * .008 * (1 - adsT);
   // 무기 전환 모션: 이전 무기가 내려갔다가(0~40%) 새 무기가 올라옴
@@ -3343,6 +3465,129 @@ function animate() {
   can.position.y = bob + swapOff + dl * .2; can.position.z = dl * .15; can.rotation.x = dl * .9;
   rifleG.rotation.z = sniperG.rotation.z = pistolG.rotation.z = shotG.rotation.z = sheriffG.rotation.z = shortyG.rotation.z = sleeperG.rotation.z = roll;
   rifleG.rotation.y = sniperG.rotation.y = pistolG.rotation.y = shotG.rotation.y = sheriffG.rotation.y = shortyG.rotation.y = sleeperG.rotation.y = yaw;
+  { // 저격소총 전용 모션: 꺼내며 약실 확인 · 쏜 뒤 볼트 액션 + 탄피 · 탄창 교체 장전
+    const now = performance.now(), sv = sniperG.userData;
+    const E = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, seg = (t, a, b) => E((t - a) / (b - a));
+    let bR = 0, bZ = 0, gR = 0, gY = 0, gX = 0, gP = 0, magY = 0, magVis = true;
+    const pb = now - boltT;
+    if (cur === 3 && pb >= 0 && pb < 1250) { // 쏜 뒤: 총을 살짝 눕히고 → 손잡이 올림 → 뒤로 당김(탄피) → 밀어 넣음 → 내림 → 원위치
+      const tilt = seg(pb, 200, 320) * (1 - seg(pb, 960, 1200));
+      gR = .32 * tilt; gY = -.045 * tilt; gX = -.03 * tilt; gP = .05 * tilt;
+      bR = seg(pb, 330, 430) * (1 - seg(pb, 790, 890)) * 1.15;
+      bZ = seg(pb, 440, 560) * (1 - seg(pb, 620, 760)) * .075;
+      if (pb >= 540 && !sv.ejected) { sv.ejected = true; ejectShell(); }
+    }
+    if (cur === 3 && reloading) { // 장전: 기울임 → 탄창 빼서 떨굼 → 새 탄창 끼우고 툭 → 볼트 한 번 → 원위치
+      const t = rp, tilt = seg(t, 0, .12) * (1 - seg(t, .9, 1));
+      gR = .55 * tilt; gY = -.08 * tilt; gX = .03 * tilt; gP = -.06 * tilt;
+      if (t < .3) magY = -.3 * seg(t, .14, .3);
+      else if (t < .5) { magY = -.3; magVis = false; }
+      else magY = -.3 * (1 - seg(t, .5, .72));
+      if (t > .72 && t < .8) gY += .02 * Math.sin((t - .72) / .08 * Math.PI);
+      bR = seg(t, .79, .83) * (1 - seg(t, .89, .92)) * 1.15;
+      bZ = seg(t, .83, .86) * (1 - seg(t, .86, .89)) * .075;
+    }
+    let sY = shownW === 3 && swapT < .4 ? swapOff : 0, sRoll = shownW === 3 && swapT < .4 ? -swapOff * 1.2 : 0, sPitch = 0;
+    if (shownW === 3 && swapT < 1 && swapT >= .4) { // 꺼내기: 아래에서 비스듬히 휙 올라와 살짝 넘쳤다 자리잡고, 볼트를 반쯤 당겨 약실 확인
+      const u = (swapT - .4) / .6, c1 = 1.70158, back = 1 + (c1 + 1) * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
+      sY = -.38 * (1 - back); sRoll = -.9 * (1 - back); sPitch = .55 * (1 - back);
+      bR = Math.max(bR, seg(u, .62, .74) * (1 - seg(u, .88, .98)) * .95);
+      bZ = Math.max(bZ, seg(u, .72, .8) * (1 - seg(u, .8, .88)) * .04);
+    }
+    sniper.position.x = -.32 * adsT + gX; sniper.position.y = .18 * adsT + bob + gY + sY;
+    sniperG.rotation.set(gP + sPitch, 0, gR + sRoll);
+    sv.bolt.rotation.z = bR; sv.bolt.position.z = .1 + bZ;
+    sv.mag.position.y = magY; sv.mag.visible = magVis;
+  }
+  { // 돌격소총 · 권총 · 셰리프 · 쇼티 전용 모션 (꺼내기 · 발사 · 장전) + 수면총 네온 맥동
+    const now = performance.now();
+    const E = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, seg = (t, a, b) => E((t - a) / (b - a));
+    const outBack = u => { const c1 = 1.70158; return 1 + (c1 + 1) * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+    const drawU = w => shownW === w && swapT < 1 && swapT >= .4 ? (swapT - .4) / .6 : -1; // 꺼내는 중 진행도 (아니면 -1)
+    const downY = w => shownW === w && swapT < .4 ? swapOff : 0, downR = w => shownW === w && swapT < .4 ? -swapOff * 1.2 : 0;
+    const once = (o, k) => { if (o[k] === reloadId) return false; o[k] = reloadId; return true; }; // 장전 한 번에 한 번만
+    { // ---- 돌격소총 (AK식): 기울여 탄창을 앞으로 젖혀 빼고 → 새 탄창 걸고 뒤로 젖혀 딸깍 → 왼쪽으로 돌려 장전손잡이 당김
+      let gR = 0, gY = 0, gX = 0, gP = 0, mR = 0, mY = 0, mVis = true, ch = 0;
+      if (cur === 0 && reloading) {
+        const t = rp, tilt = seg(t, 0, .1) * (1 - seg(t, .7, .78));
+        gR = -.35 * tilt; gY = -.06 * tilt; gP = .08 * tilt;
+        if (t < .32) { mR = .55 * seg(t, .1, .2); mY = -.3 * seg(t, .2, .32); }
+        else if (t < .45) { mVis = false; mR = .55; mY = -.3; }
+        else { mY = -.3 * (1 - seg(t, .45, .6)); mR = .55 * (1 - seg(t, .6, .68)); }
+        if (t > .66 && t < .72) gY += .015 * Math.sin((t - .66) / .06 * Math.PI);       // 딸깍 걸리는 반동
+        const t2 = seg(t, .72, .8) * (1 - seg(t, .92, 1));
+        gR += .42 * t2; gX -= .03 * t2; gY -= .03 * t2;                                    // 왼쪽으로 돌려 장전손잡이 쪽을 보임
+        ch = seg(t, .8, .85) * (1 - seg(t, .85, .88)) * .08;                               // 장전손잡이 당겼다 놓기
+        if (t > .86 && t < .9) gY += .012 * Math.sin((t - .86) / .04 * Math.PI);
+      }
+      const du = drawU(0); let sY = downY(0), sR = downR(0);
+      if (du >= 0) { const b = outBack(du); sY = -.35 * (1 - b); sR = .6 * (1 - b); ch = Math.max(ch, seg(du, .65, .75) * (1 - seg(du, .78, .88)) * .08); } // 꺼내며 장전손잡이 당김
+      gun.position.x = -.32 * adsT + gX; gun.position.y = .18 * adsT + bob + gY + sY;
+      rifleG.rotation.set(gP, 0, gR + sR);
+      rifleMagPivot.rotation.x = mR; rifleMagPivot.position.y = -.035 + mY; rifleMag.visible = mVis;
+      rifleG.userData.ch.position.z = rifleG.userData.chZ + ch;
+    }
+    { // ---- 권총 (고스트식): 쏠 때 슬라이드 후퇴 · 장전: 기울여 탄창 떨구고 → 새 탄창 → 슬라이드 당겼다 놓기
+      const pv = pistolG.userData; let gR = 0, gY = 0, gP = 0, mY = 0, mVis = true, sl = 0;
+      const ps = now - pistolShotT; if (ps >= 0 && ps < 120) sl = .035 * (ps < 40 ? ps / 40 : 1 - (ps - 40) / 80);
+      if (cur === 4 && reloading) {
+        const t = rp, tilt = seg(t, 0, .15) * (1 - seg(t, .88, 1));
+        gR = .45 * tilt; gP = .12 * tilt; gY = -.04 * tilt;
+        if (t < .3) mY = -.16 * seg(t, .15, .3); else if (t < .45) { mY = -.16; mVis = false; } else mY = -.16 * (1 - seg(t, .45, .65));
+        if (t > .65 && t < .71) gY += .012 * Math.sin((t - .65) / .06 * Math.PI);
+        sl = Math.max(sl, seg(t, .74, .8) * (1 - seg(t, .8, .83)) * .045);
+        if (t > .8 && t < .85) gP += .06 * Math.sin((t - .8) / .05 * Math.PI);
+      }
+      const du = drawU(4); let sY = downY(4), sR = downR(4), sP = 0;
+      if (du >= 0) { const b = outBack(du); sY = -.3 * (1 - b); sP = -.5 * (1 - b); }       // 아래에서 총구를 숙인 채 휙 올라옴
+      pistol.position.x = -.30 * adsT; pistol.position.y = .2 * adsT + bob + gY + sY;
+      pistolG.rotation.set(gP + sP, 0, gR + sR);
+      pv.slide.position.z = sl; pv.mag.position.y = mY; pv.mag.visible = mVis;
+    }
+    { // ---- 셰리프: 꺼낼 때 한 바퀴 돌림 · 쏠 때 공이치기 + 실린더 한 칸 · 장전: 실린더 옆으로 열고 → 총구 들어 탄피 털고 → 스피드로더 → 손목 플릭으로 닫기
+      const sv = sheriffG.userData; let gR = 0, gY = 0, gP = 0, cx = 0, cr = 0, hm = 0;
+      const hs = now - sheriffShotT; if (hs >= 0 && hs < 160) hm = .7 * (1 - hs / 160);
+      if (cur === 11 && reloading) {
+        const t = rp, tilt = seg(t, 0, .12) * (1 - seg(t, .72, .8));
+        gR = .6 * tilt; gY = -.04 * tilt;
+        const open = seg(t, .1, .2) * (1 - seg(t, .7, .74));
+        cx = -.055 * open; cr = .4 * open;
+        gP = .9 * seg(t, .22, .32) * (1 - seg(t, .36, .46)) - .25 * seg(t, .38, .48) * (1 - seg(t, .66, .72)); // 총구 위로 (탄피 털기) → 아래로 (장전)
+        if (t > .3 && once(sv, 'ej')) {
+          for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; spawnShell(sheriffG, new THREE.Vector3(-.055 + Math.cos(a) * .024, .02 + Math.sin(a) * .024, 0), new THREE.Vector3((Math.random() - .5) * .3, -.4 - Math.random() * .3, .5 + Math.random() * .3), 0xd9b04a, .035, .006); }
+          sfx(1600, .05, 'square', .02); setTimeout(() => sfx(1300, .05, 'square', .02), 60);
+        }
+        if (t > .55 && t < .68) gY += .01 * Math.sin((t - .55) / .13 * Math.PI);          // 스피드로더 밀어 넣기
+        const fl = seg(t, .7, .74) * (1 - seg(t, .74, .84)); gR -= .5 * fl;                // 손목 플릭으로 실린더 닫기
+        if (t > .7) cr += (t - .7) * 40;                                                   // 닫히며 실린더 촤르륵
+      }
+      const du = drawU(11); let sY = downY(11), sR = downR(11), sP = 0;
+      if (du >= 0) { const b = outBack(du); sY = -.28 * (1 - b); sP = -Math.PI * 2 * (1 - E(du)); } // 꺼낼 때 손가락에 걸고 한 바퀴
+      sheriff.position.x = -.30 * adsT; sheriff.position.y = .2 * adsT + bob + gY + sY;
+      sheriffG.rotation.set(gP + sP, 0, gR + sR);
+      sv.cyl.position.x = sv.cylX + cx; sv.cyl.rotation.z = cr + sheriffSpin; sv.hammer.rotation.x = -.3 + hm;
+    }
+    { // ---- 쇼티 (로드호그식): 총을 치켜들고 꺾어 열기 → 탄피 2개 튕겨 나옴 → 덜덜 털고 → 새 탄 2발 쑤셔 넣고 → 쾅! 닫으며 튕겨 올림
+      const sv = shortyG.userData; let gR = 0, gY = 0, gP = 0, br = 0, ins = 0;
+      if (cur === 12 && reloading) {
+        const t = rp, tilt = seg(t, 0, .12) * (1 - seg(t, .85, 1));
+        gP = .3 * tilt; gR = -.2 * tilt; gY = .02 * tilt;
+        br = -.75 * seg(t, .1, .22) * (1 - seg(t, .68, .72));
+        if (t > .2 && once(sv, 'ej')) { for (const sx of [-.017, .017]) spawnShell(shortyG, new THREE.Vector3(sx, .05, -.06), new THREE.Vector3(sx * 8, .9 + Math.random() * .3, .9), 0xc8302a, .05, .012); sfx(900, .06, 'square', .03); }
+        if (t > .25 && t < .42) gY += .02 * Math.sin((t - .25) / .17 * Math.PI * 3);       // 덜덜 털기
+        ins = t > .45 && t < .7 ? seg(t, .45, .62) : 0;                                    // 새 탄이 들어가는 진행도
+        const slam = seg(t, .68, .71) * (1 - seg(t, .71, .8)); gP += .4 * slam; gY += .03 * slam; // 쾅!
+        if (t > .69 && once(sv, 'sl')) sfx(140, .14, 'square', .09);
+      }
+      const du = drawU(12); let sY = downY(12), sR = downR(12);
+      if (du >= 0) { const b = outBack(du); sY = -.32 * (1 - b); br = Math.min(br, -.6 * (1 - seg(du, .55, .8))); } // 꺾인 채 올라와서 탁 닫음
+      shorty.position.x = 0; shorty.position.y = bob + gY + sY;
+      shortyG.rotation.set(gP, 0, gR + sR);
+      sv.barrels.rotation.x = br;
+      sv.newShells.visible = ins > 0; sv.newShells.position.set(0, .12 * (1 - ins), .05 * (1 - ins));
+    }
+    sleeperG.userData.glow.forEach((m, i) => { m.emissiveIntensity = m.userData.base * (.7 + .4 * Math.sin(clock.elapsedTime * 4 + i * 1.3)); }); // 수면총 네온 맥동
+  }
   flamerG.rotation.z = -swapOff * 1.2;
   bow.position.y = bob + swapOff; bowG.rotation.z = .25 - swapOff * 1.2;
   gun.visible = shownW === 0 && adsT < .8; sniper.visible = shownW === 3 && adsT < .8;
@@ -3352,9 +3597,6 @@ function animate() {
   shurikenM.visible = shownW === 13 && cnt[13] > 0; shuStack.children.forEach((m, i) => m.visible = i < cnt[13]);
   nade.visible = shownW === 2 && cnt[2] > 0; smokeM.visible = shownW === 5 && cnt[5] > 0; flashM.visible = shownW === 6 && cnt[6] > 0; molotovM.visible = shownW === 8 && cnt[8] > 0;
   can.visible = shownW === 7 && (cnt[7] > 0 || dk < 1);
-  const mp = cur === 0 ? rp : 0; // 탄창: 빠짐(0~30%) → 비어 있음(~50%) → 새 탄창이 올라옴(~80%)
-  rifleMag.visible = !(mp > .3 && mp < .5);
-  rifleMag.position.y = mp < .3 ? -(mp / .3) * .22 : mp < .5 ? 0 : mp < .8 ? -(1 - (mp - .5) / .3) * .22 : 0;
   $('scope').style.opacity = cur === 0 || cur === 3 ? Math.max(0, (adsT - .5) * 2) : 0;
   { // 장전 진행 바 + 남은 시간 (조준선 바로 아래)
     const el = $('rl'), on = reloading && alive, drawOn = cur === 14 && bowDraw > 0 && alive;
