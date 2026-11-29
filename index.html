@@ -232,7 +232,7 @@ canvas{display:block}
   E : 보급 상자 열기 (탄약·화염방사기 연료·표창은 항상 지급 + 1~3개 무작위 · 에너지 드링크는 매번 포함 · 연막탄/섬광탄/화염병도 나옴)<br>
   보급은 20초마다 하늘에서 투하됩니다<br>
   체력 150 · 소총 65/33 · 저격 195/117 · 권총 62/29 · 셰리프 150/52 · 쇼티 2연발 · 샷건 펠릿 8발 · 칼 60 · 표창 베기 52 / 투척 45(헤드 91 · 거대 표창) · 수류탄 최대 130<br>
-  화염방사기: 부채꼴 5m · 0.5초당 6 · 맞으면 3초간 화상: 그동안 화염 피해 2배 · 연료는 보급으로만<br>
+  화염방사기: 부채꼴 9.5m · 0.5초당 6 · 마지막 타격 후 2초간 도트(0.5초당 6) · 맞으면 3초간 화상: 그동안 화염 피해 2배 · 연료는 보급으로만 · 역병의사는 같은 성능으로 역병(병)을 뿜음<br>
   섬광탄: 공중에서 또는 튕긴 직후 터짐 · 화면 안에 보이면 실명<br>
   진흙(참호 바닥 · 갈색 웅덩이) : 이동속도 -10%<br>
   연막탄·섬광탄·화염병: 우클릭 조준 후 좌클릭 투척
@@ -259,7 +259,7 @@ canvas{display:block}
 <script>
 (() => {
   // 친구 전용 입장 비밀번호. 실제 보안 인증은 서버 측 접근 제어가 필요합니다.
-  const FRIEND_ACCESS_PASSWORD = '5047field_ops';
+  const FRIEND_ACCESS_PASSWORD = '1234';
   const gate = document.getElementById('accessGate');
   const form = document.getElementById('accessForm');
   const field = document.getElementById('accessPassword');
@@ -1177,8 +1177,8 @@ function spawnFlame(o, d, plague = false) {
   if (flameFx.length > 170) return;
   const m = new THREE.Mesh(flameFxGeo, (plague ? plagueFxMats : flameFxMats)[Math.random() * 4 | 0]);
   m.position.copy(o); m.raycast = () => {}; scene.add(m);
-  const v = d.clone().multiplyScalar(12.5 + Math.random() * 2.5); // 사거리 5m에 맞춘 불꽃 속도
-  v.x += (Math.random() - .5) * 2.2; v.y += (Math.random() - .5) * 1.8 + .4; v.z += (Math.random() - .5) * 2.2;
+  const v = d.clone().multiplyScalar(24 + Math.random() * 5); // 사거리 9.5m에 맞춘 불꽃 속도
+  v.x += (Math.random() - .5) * 3.6; v.y += (Math.random() - .5) * 3 + .5; v.z += (Math.random() - .5) * 3.6;
   flameFx.push({ m, v, t: 0, life: .5 + Math.random() * .15 });
 }
 function updateFlameFx(dt) {
@@ -1328,7 +1328,7 @@ const MAG = { 0: 15, 3: 5, 4: 12, 9: 6, 11: 6, 12: 4, 16: 2 }, RELOAD = { 0: 300
 const START_AMMO = { 0: [15, 120], 3: [5, 10], 4: [12, 48], 9: [6, 18], 11: [6, 24], 12: [4, 16], 16: [2, 0] }; // 수면총: 2발뿐 (보급 없음)
 const DROP_AMMO = { 0: [60, 180, '소총'], 3: [5, 25, '저격소총'], 4: [24, 72, '권총'], 9: [6, 36, '샷건'], 11: [12, 36, '셰리프'], 12: [8, 32, '쇼티'] }; // [보급 지급량, 예비 최대, 이름]
 const SPEED_MUL = { 1: 1.15, 4: 1.1, 11: 1.05, 12: 1.1, 13: 1.15, 16: 1.1 }; // 들고 있을 때 이동속도
-const FUEL_MAX = 100, FUEL_RATE = 12.5, FL_R = 5, FL_COS = .87; // 화염방사기: 연료 100 = 8초 분사 · 사거리 5m · 부채꼴 ±30°
+const FUEL_MAX = 100, FUEL_RATE = 12.5, FL_R = 9.5, FL_COS = .87; // 화염방사기: 연료 100 = 8초 분사 · 사거리 9.5m · 부채꼴 ±30°
 const SPEAR_R = 4.5, SPEAR_INT = 900; // 창: 사거리 4.5m · 공격 간격 0.9초 (벽을 찌르면 2배)
 let spearT = -1e9, spearReady = 0;
 const owned = new Array(NW).fill(false), slots = [], cnt = new Array(NW).fill(0);
@@ -1493,15 +1493,15 @@ function handle(m) {
     case 'd':
       if (m.target === myId) {
         if (myTeam && m.by !== myId && players[m.by] && players[m.by].tm === myTeam) break;
-        const nowT = performance.now(), dmg = m.fl && burnUntil > nowT ? m.dmg * 2 : m.dmg; // 🔥 화상 중(3초)엔 화염 피해 2배
+        const nowT = performance.now(), dmg = (m.fl || m.fd) && burnUntil > nowT ? m.dmg * 2 : m.dmg; // 🔥 화상 중(3초)엔 화염 피해 2배 (도트 포함)
         hurt(dmg, m.by);
-        if (m.fl) flameHit(); else if (m.pl) sickHit(); // 화염 → 화상 / 역병 → 병
+        if (m.fl) { flameHit(); dotUntil = nowT + 2100; } else if (m.fd) dotUntil = nowT + 600; else if (m.pl) sickHit(); // 화염 → 화상 / 역병 → 병 (pd = 역병 도트)
       }
       else {
         const p = players[m.target];
         if (p && p.bot && p.hp > 0) {
           const nb = performance.now();
-          let bd = m.fl && (p.burnUntil || 0) > nb ? m.dmg * 2 : m.dmg; // 화상 중엔 화염 피해 2배
+          let bd = (m.fl || m.fd) && (p.burnUntil || 0) > nb ? m.dmg * 2 : m.dmg; // 화상 중엔 화염 피해 2배 (도트 포함)
           if ((p.sleepUntil || 0) > nb) bd *= .75; // 수면 중엔 받는 피해 -25%
           p.hp -= bd;
           if (m.fl) p.burnUntil = nb + 3000; // 봇 화상 3초
@@ -1700,7 +1700,7 @@ const LO = {
   0: ['🔫', '돌격소총', '연사 · 몸통 33 / 헤드 65', '탄창 15 · 예비 120 · 장전 3초'],
   3: ['🎯', '저격소총', '단발 · 몸통 117 / 헤드 195 · 발사 간격 1.95초', '탄창 5 · 예비 10 · 우클릭 스코프 · 꺼내는 데 오래 걸림'],
   9: ['💥', '샷건', '펠릿 8발 · 가까울수록 강함 (근거리 최대 128)', '탄창 6 · 예비 18 · 장전 0.8초~ (빈 칸 수에 비례)'],
-  10: ['🔥', '화염방사기', '부채꼴 5m · 0.5초당 6 · 맞으면 3초간 화상(화염 피해 2배)', '연료 100% (8초) · 장전 불가 · 보급 연료로만 보충'],
+  10: ['🔥', '화염방사기', '부채꼴 9.5m · 0.5초당 6 · 마지막 타격 후 2초간 도트딜(0.5초당 6) · 맞으면 3초간 화상(화염 피해 2배)', '연료 100% (8초) · 장전 불가 · 보급 연료로만 보충'],
   4: ['🔫', '권총', '단발 · 몸통 29 / 헤드 62', '탄창 12 · 예비 48 · 이속 +10%'],
   11: ['🤠', '셰리프', '리볼버 · 몸통 52 / 헤드 150 (헤드 한 방)', '탄창 6 · 예비 24 · 반동 큼 · 이속 +5%'],
   12: ['🔫', '쇼티', '짧은 쌍열 산탄총 · 한 번에 두 방 (근거리 최대 108)', '탄창 4 · 예비 16 · 이속 +10%'],
@@ -2001,9 +2001,19 @@ function flameDamage(fwd) { // 0.5초마다: 내 시야 부채꼴(±30°, 5m) �
     raycaster.set(me, to); raycaster.far = d;
     const blocked = raycaster.intersectObjects(obstMeshes).length > 0;
     raycaster.far = Infinity;
-    if (!blocked) { send(activePassive === 'plague' ? { t: 'd', target: id, dmg: 6, by: myId, pl: 1 } : { t: 'd', target: id, dmg: 6, by: myId, fl: 1 }); any = true; }
+    if (!blocked) { const pl = activePassive === 'plague'; send(pl ? { t: 'd', target: id, dmg: 6, by: myId, pl: 1 } : { t: 'd', target: id, dmg: 6, by: myId, fl: 1 }); any = true; const n = performance.now(); flameDots[id] = { last: n, next: n + 550, pl }; }
   }
   if (any) hitmark(false);
+}
+const flameDots = {}; // 화염방사기 도트: 마지막 타격 후 2초간 0.5초마다 6 (역병의사는 역병 도트)
+function updateFlameDots() {
+  const now = performance.now();
+  for (const id in flameDots) {
+    const dd = flameDots[id], q = players[id];
+    if (!alive || !q || !q.mesh || q.hp <= 0 || now > dd.last + 2100) { delete flameDots[id]; continue; }
+    while (now >= dd.next && dd.next <= dd.last + 2100) { send(dd.pl ? { t: 'd', target: id, dmg: 6, by: myId, pd: 1 } : { t: 'd', target: id, dmg: 6, by: myId, fd: 1 }); dd.next += 500; }
+    if (!dd.pl && Math.random() < .5) spawnBurnFx(q.mesh.position);
+  }
 }
 function sickHit() { // 역병에 맞으면 3초간 병: 이동속도 -25% · 시야 좁아짐
   if (!alive || !started) return;
@@ -3013,7 +3023,7 @@ function animate() {
     if (firing && cur === 0) shoot();
     if (isGun(cur) && getAmmo(cur) <= 0 && getRes(cur) > 0 && !reloading && !shortyPend && swapT >= 1) reload(); // 총알이 없으면 자동 장전
   }
-  flamerFire(dt); roundTick(dt);
+  flamerFire(dt); updateFlameDots(); roundTick(dt);
 
   if (recoil > 0) {
     const rec = recoil * Math.min(1, dt * 4);
@@ -3047,7 +3057,7 @@ function animate() {
     stT += dt;
     if (stT > .05) {
       stT = 0;
-      send({ t: 's', id: myId, n: myName, x: camera.position.x, y: camera.position.y + crouch, z: camera.position.z, ry: camera.rotation.y, hp: alive && started ? hp : 0, st: started ? 1 : 0, tm: myTeam, pa: activePassive, ff: flaming ? (activePassive === 'plague' ? 2 : 1) : 0, bn: performance.now() < burnUntil ? 1 : 0, sk: sick() ? 1 : 0, sl: asleep() ? 1 : 0, cz: concussed() ? 1 : 0 });
+      send({ t: 's', id: myId, n: myName, x: camera.position.x, y: camera.position.y + crouch, z: camera.position.z, ry: camera.rotation.y, hp: alive && started ? hp : 0, st: started ? 1 : 0, tm: myTeam, pa: activePassive, ff: flaming ? (activePassive === 'plague' ? 2 : 1) : 0, bn: performance.now() < Math.max(burnUntil, dotUntil) ? 1 : 0, sk: sick() ? 1 : 0, sl: asleep() ? 1 : 0, cz: concussed() ? 1 : 0 });
     }
   }
 
@@ -3185,7 +3195,7 @@ function animate() {
   }
   $('flashfx').style.opacity = flashLevel(performance.now());
   updatePlague(dt);
-  { const bl = alive && burnUntil > performance.now(); $('burnfx').style.opacity = bl ? .45 + .25 * Math.sin(clock.elapsedTime * 9) : 0; } // 내 화상: 화면 가장자리가 일렁이는 주황빛
+  { const bl = alive && Math.max(burnUntil, dotUntil) > performance.now(); $('burnfx').style.opacity = bl ? .45 + .25 * Math.sin(clock.elapsedTime * 9) : 0; } // 내 화상: 화면 가장자리가 일렁이는 주황빛
   { // 상태이상 화면 효과: 병(초록 테두리) · 뇌진탕(뿌옇게 + 흔들림) · 수면(어두운 화면)
     const now = performance.now(), cz = alive && concussed(), left = cz ? (concUntil - now) / CONC_DUR : 0;
     $('sickfx').style.opacity = alive && sick() ? .55 + .2 * Math.sin(clock.elapsedTime * 4) : 0;
